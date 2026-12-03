@@ -1,0 +1,6 @@
+{
+  "name": "E-TRACE: Electoral Verification & Digital Forensics",
+  "description": "Independent electoral traceability, reconstruction, and accountability platform. Every result has a history; every documented alteration requires an explanation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

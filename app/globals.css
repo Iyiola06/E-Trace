@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Paper Theme (Light - Report & Print Views) */
+  --bg-canvas: #F5F2EA;
+  --bg-surface: #FFFFFF;
+  --bg-raised: #EFECE2;
+  --border-hairline: #D9D4C7;
+  --text-primary: #14181D;
+  --text-muted: #5A6572;
+
+  /* Semantic Accents (WCAG AA adjusted for light Paper surface) */
+  --accent-verified: #0E8A68;
+  --accent-verified-bg: rgba(14, 138, 104, 0.10);
+  --accent-verified-border: rgba(14, 138, 104, 0.28);
+
+  --accent-pending: #566479;
+  --accent-pending-bg: rgba(86, 100, 121, 0.10);
+  --accent-pending-border: rgba(86, 100, 121, 0.28);
+
+  --accent-discrepancy: #B47506;
+  --accent-discrepancy-bg: rgba(180, 117, 6, 0.10);
+  --accent-discrepancy-border: rgba(180, 117, 6, 0.30);
+
+  --accent-critical: #C73726;
+  --accent-critical-bg: rgba(199, 55, 38, 0.10);
+  --accent-critical-border: rgba(199, 55, 38, 0.30);
+
+  --accent-evidence: #2563EB;
+  --accent-evidence-bg: rgba(37, 99, 235, 0.10);
+  --accent-evidence-border: rgba(37, 99, 235, 0.28);
+
+  --focus-ring: #34D3A8;
+  --inner-glow: rgba(20, 24, 29, 0.02);
+}
+
+.dark {
+  /* Ink Theme (Default Dark - Forensic Desk) */
+  --bg-canvas: #0A0E13;
+  --bg-surface: #10161D;
+  --bg-raised: #161E27;
+  --border-hairline: #243040;
+  --text-primary: #E8ECEF;
+  --text-muted: #8A98A8;
+
+  /* Semantic Accents (Dark Ink surface) */
+  --accent-verified: #34D3A8;
+  --accent-verified-bg: rgba(52, 211, 168, 0.10);
+  --accent-verified-border: rgba(52, 211, 168, 0.28);
+
+  --accent-pending: #7C8BA1;
+  --accent-pending-bg: rgba(124, 139, 161, 0.12);
+  --accent-pending-border: rgba(124, 139, 161, 0.28);
+
+  --accent-discrepancy: #F2B33D;
+  --accent-discrepancy-bg: rgba(242, 179, 61, 0.11);
+  --accent-discrepancy-border: rgba(242, 179, 61, 0.32);
+
+  --accent-critical: #F0614F;
+  --accent-critical-bg: rgba(240, 97, 79, 0.12);
+  --accent-critical-border: rgba(240, 97, 79, 0.32);
+
+  --accent-evidence: #6EA8FF;
+  --accent-evidence-bg: rgba(110, 168, 255, 0.11);
+  --accent-evidence-border: rgba(110, 168, 255, 0.30);
+
+  --focus-ring: #34D3A8;
+  --inner-glow: rgba(232, 236, 239, 0.03);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* Subtle 3% grain texture overlay */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.surface-raised {
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 0 var(--inner-glow);
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #14181d !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .etrace-print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .etrace-print-sheet section,
+  .etrace-print-sheet tr {
+    break-inside: avoid;
+  }
+}
+

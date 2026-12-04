@@ -183,7 +183,7 @@ export function DocumentReviewWorkspace({ documentId }: { documentId: string }) 
     if (!doc || !canView || !isHydrated) return;
     let active = true;
     let url: string | null = null;
-    getVaultBlob(doc.id).then((blob) => {
+    getVaultBlob(doc.id, doc.sha256Hash).then((blob) => {
       if (!active || !blob) return;
       url = URL.createObjectURL(blob);
       setBlobUrl(url);

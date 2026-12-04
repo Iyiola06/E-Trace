@@ -1,3 +1,5 @@
+import { downloadEvidenceBlob } from './syncClient';
+
 export interface ResultSheetTemplateInput {
   documentCode: string;
   formType: string;
@@ -128,7 +130,16 @@ export async function putVaultBlob(documentId: string, blob: Blob): Promise<void
   });
 }
 
-export async function getVaultBlob(documentId: string): Promise<Blob | null> {
+export async function getVaultBlob(documentId: string, sha256?: string): Promise<Blob | null> {
+  const local = await getLocalVaultBlob(documentId);
+  if (local || !sha256 || activeBlobNamespace === 'practice') return local;
+  // Not on this device: fetch the write-once copy from the server and cache it.
+  const remote = await downloadEvidenceBlob(sha256);
+  if (remote) await putVaultBlob(documentId, remote);
+  return remote;
+}
+
+async function getLocalVaultBlob(documentId: string): Promise<Blob | null> {
   const key = namespacedKey(documentId);
   const db = await openBlobDb();
   if (db) {

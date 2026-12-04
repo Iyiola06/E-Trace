@@ -114,6 +114,11 @@ export function WorkspaceShell({
     toggleTheme,
     activeRole,
     setActiveRole,
+    sessionUser,
+    syncStatus,
+    syncMessage,
+    signOutUser,
+    practiceMode: practiceOn,
     activeElectionId,
     setActiveElectionId,
     snapshot,
@@ -129,6 +134,7 @@ export function WorkspaceShell({
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -484,21 +490,67 @@ export function WorkspaceShell({
                 </span>
               </button>
 
-              {/* Role Switcher (Demo Only) */}
-              <label className="hidden md:flex items-center gap-1.5" data-tour="role-switcher">
-                <select
-                  aria-label="Role"
-                  value={activeRole}
-                  onChange={(e) => setActiveRole(e.target.value as Role)}
-                  className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-                >
-                  {DEMO_ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {/* Account / Role */}
+              {sessionUser && !practiceOn ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setUserMenuOpen((o) => !o)}
+                    aria-haspopup="menu"
+                    aria-expanded={userMenuOpen}
+                    data-tour="role-switcher"
+                    className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] pl-1 pr-3 py-1 text-[13px] font-medium"
+                  >
+                    <span className="w-7 h-7 rounded-full bg-[var(--accent-verified)] text-white flex items-center justify-center text-[12px] font-semibold">
+                      {sessionUser.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="hidden lg:inline max-w-[120px] truncate">{sessionUser.name}</span>
+                  </button>
+                  {userMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-pop)] z-40 p-2"
+                    >
+                      <div className="px-3 py-2">
+                        <p className="text-[14px] font-semibold truncate">{sessionUser.name}</p>
+                        <p className="text-[12px] text-[var(--text-muted)] truncate">{sessionUser.email}</p>
+                        <p className="mt-1 inline-block rounded-full bg-[var(--accent-verified-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-verified)]">
+                          {sessionUser.role}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void signOutUser()}
+                        className="w-full text-left rounded-xl px-3 py-2 text-[14px] hover:bg-[var(--bg-raised)]"
+                      >
+                        Sign out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <label className="hidden md:flex items-center gap-1.5" data-tour="role-switcher">
+                  <select
+                    aria-label="Role"
+                    value={activeRole}
+                    onChange={(e) => setActiveRole(e.target.value as Role)}
+                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                  >
+                    {DEMO_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {sessionUser && !practiceOn && (
+                <span aria-live="polite" className="hidden xl:inline text-[12px] text-[var(--text-muted)] w-14 text-right">
+                  {syncStatus === 'saving' ? 'Saving…' : syncStatus === 'saved' ? 'Saved' : syncStatus === 'error' ? 'Not saved' : ''}
+                </span>
+              )}
 
               {/* Notifications Bell */}
               <div className="relative">
@@ -664,6 +716,12 @@ export function WorkspaceShell({
 
           {/* Practice Mode Sandbox Banner */}
           <PracticeBanner />
+
+          {syncMessage && (
+            <div role="status" className="print:hidden bg-[var(--accent-discrepancy-bg)] text-[var(--accent-discrepancy)] text-[13px] px-4 sm:px-8 py-2">
+              {syncMessage}
+            </div>
+          )}
 
           {/* Main Content Area with Page Transition (fade + rise 8px over 220ms) */}
           <main className="flex-1 overflow-y-auto flex flex-col">

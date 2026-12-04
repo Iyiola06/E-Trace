@@ -39,6 +39,8 @@ export function WelcomeModal() {
   const shouldReduceMotion = useReducedMotion();
   const {
     isHydrated,
+    sessionUser,
+    practiceMode,
     activeRole,
     setActiveRole,
     learnerProgress,
@@ -95,7 +97,8 @@ export function WelcomeModal() {
             </p>
           </div>
 
-          {/* Step 1: Role */}
+          {/* Step 1: Role (only when no real account assigns it) */}
+          {(!sessionUser || practiceMode) && (
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[var(--text-primary)]">
               1. Which role matches your work today?
@@ -120,11 +123,12 @@ export function WelcomeModal() {
               })}
             </div>
           </div>
+          )}
 
           {/* Step 2: Experience Level */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[var(--text-primary)]">
-              2. How familiar are you with electoral verification?
+              How familiar are you with electoral verification?
             </label>
             <div className="space-y-2">
               {LEVELS.map((item) => {

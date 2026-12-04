@@ -19,25 +19,41 @@ E-TRACE is an independent electoral verification and digital forensics platform 
 
 ## 2. Architecture & Data Integrity
 
-- **Append-Only Claims Model**: Confirmed figures create immutable `FigureClaim` entries linked to `documentId` and optional bounding boxes. Subsequent edits create a new claim with `supersedesClaimId` rather than mutating history.
-- **Hash-Chained Audit Log (`/audit-log`)**: Every upload, status update, extraction review, ruleset change, investigation action, and report export appends a SHA-256 chained `AuditLog` entry linking `previousHash` to `entryHash`.
-- **Repository Abstraction**: `IETraceRepository` in `lib/data/repository.ts` runs against browser `localStorage` and IndexedDB (`lib/data/blobStore.ts`) in the MVP demo, structured for direct migration to PostgreSQL / Drizzle and immutable object storage.
+- **Append-only claims model:** confirmed figures create immutable `FigureClaim` entries; corrections supersede, never overwrite.
+- **Server of record (Postgres):** users, the ledger document, a hash-chained audit table and write-once evidence blobs live in Postgres (`lib/server/*`). Any Postgres works (Supabase, Neon, RDS, self-hosted); the schema is created automatically.
+- **Database-level immutability:** triggers on `audit_chain` and `evidence_blobs` reject `UPDATE`/`DELETE`.
+- **Every ledger write is guarded server-side** (`lib/server/ledgerGuard.ts`): the SHA-256 audit chain is re-verified, stored history must be an untouched prefix (no edits, removals or forged rewrites), new entries must carry the caller's *real* role, and the role must be permitted to change each collection. Stale writes get `409`.
+- **Evidence integrity:** the server recomputes SHA-256 on upload and rejects mismatches; files are stored write-once by hash.
+- **Auth:** email + password (scrypt), signed httpOnly session cookies, role read from the database on every request. The first account becomes Super Administrator; others start as Public User until promoted in Settings → Team.
+- **Client:** the browser keeps a fast local copy of the ledger and syncs it to the server (`lib/data/syncClient.ts`). Practice mode never leaves the device.
+- **Hardening:** CSP and security headers, login/registration rate limits, extraction endpoint requires a signed-in role, per-user rate limit, and size/type limits.
 
 ## 3. Setup & Commands
 
 ```bash
-npm install
-npm run dev       # Starts Next.js development server on port 3000
-npm run build     # Production build
-npm run lint      # ESLint validation
+bun install
+cp .env.example .env.local      # set DATABASE_URL and SESSION_SECRET
+npm run dev                     # http://localhost:3000
+npm run lint && npm run typecheck
+npm test                        # rule engine + ledger guard unit tests
+npm run build && npx next start # production build
+npm run smoke                   # API end-to-end checks (needs a running server and a FRESH database)
 ```
 
 ### Environment Variables
 
-See `.env.example`:
+See `.env.example`.
 
-- `GEMINI_API_KEY`: Optional server-side key for Gemini Vision figure extraction in `app/api/extract/route.ts`. Never prefixed with `NEXT_PUBLIC_`. When absent, extraction cleanly falls back to simulated extraction mode.
-- `APP_URL`: Runtime deployment URL.
+- `DATABASE_URL` (required in production) and `SESSION_SECRET` (required, 32+ chars). The app refuses to start in production without them.
+- `ETRACE_DEMO_DATA`: seeds the demo Kano election on first start (default on in dev, off in production, so a real deployment starts blank).
+- `GEMINI_API_KEY` / `GEMINI_MODEL`: optional AI extraction; without a key it falls back to labelled simulated extraction.
+
+### Production notes
+
+- Run the app with a **restricted database role** (no superuser, cannot drop triggers or alter tables) so the immutability triggers cannot be bypassed from the app. Run migrations/bootstrap with a separate owner role if needed.
+- Terminate TLS in front of the app; session cookies are `Secure` in production.
+- Rate limits are per-instance; use a shared limiter (e.g. Redis) when running multiple instances.
+- Back up Postgres; the audit chain is only as durable as its database.
 
 ## 4. Folder Structure
 

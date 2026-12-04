@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MotionConfig } from 'motion/react';
 import { etraceRepo, RegisterEvidenceInput } from '@/lib/data/repository';
@@ -24,6 +24,7 @@ import {
 import { createSeedSnapshot } from '@/lib/data/seed';
 import { runVerificationEngine } from '@/lib/verification/engine';
 import { scopeSnapshot } from '@/lib/data/scope';
+import { fetchLedger, pushLedger, signOut as signOutRequest, type SessionUser } from '@/lib/data/syncClient';
 import { ElectionRuleSet, VerificationAlert } from '@/lib/verification/types';
 import {
   AcademyBadgeId,
@@ -55,6 +56,10 @@ interface AppContextValue {
   setActiveElectionId: (id: string) => void;
   createElection: (input: NewElectionInput) => Election;
   allElections: Election[];
+  sessionUser: SessionUser | null;
+  syncStatus: 'local' | 'idle' | 'saving' | 'saved' | 'error';
+  syncMessage: string | null;
+  signOutUser: () => Promise<void>;
   snapshot: ETraceSnapshot;
   isHydrated: boolean;
   inspectedUnitId: string | null;
@@ -208,6 +213,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
   const [inspectedUnitId, setInspectedUnitId] = useState<string | null>(null);
   const [practiceMode, setPracticeModeState] = useState(false);
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'local' | 'idle' | 'saving' | 'saved' | 'error'>('local');
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const versionRef = useRef(0);
+  const syncedRef = useRef<ETraceSnapshot | null>(null);
+  const savingRef = useRef(false);
+  const [syncTick, setSyncTick] = useState(0);
   const [learnerProgress, setLearnerProgress] = useState<LearnerProgress>(
     INITIAL_LEARNER_PROGRESS
   );
@@ -249,6 +261,26 @@ export function Providers({ children }: { children: React.ReactNode }) {
       setPracticeModeState(savedPractice);
 
       await etraceRepo.ensureSeededBlobs();
+
+      // Server is the source of truth when signed in.
+      const remote =
+        window.location.pathname === '/login'
+          ? ({ status: 'unauthenticated' } as const)
+          : await fetchLedger();
+      if (remote.status === 'ok') {
+        etraceRepo.hydrateRemote(remote.snapshot);
+        versionRef.current = remote.version;
+        syncedRef.current = remote.snapshot;
+        if (!cancelled) {
+          setSessionUser(remote.user);
+          setActiveRoleState(remote.user.role);
+          setActiveReviewerNameState(remote.user.name);
+          setSyncStatus('idle');
+        }
+      } else if (remote.status === 'error' && !cancelled) {
+        setSyncStatus('error');
+        setSyncMessage(`Could not reach the server (${remote.message}). Showing your last local copy.`);
+      }
       if (!cancelled) {
         const loaded = etraceRepo.getSnapshot();
         const savedElection = window.localStorage.getItem('etrace_active_election_v1');
@@ -293,6 +325,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   const setActiveRole = useCallback(
     (role: Role) => {
+      // With a real session the role is assigned by an administrator. Only the isolated Practice sandbox may preview other roles.
+      if (sessionUser && !practiceMode) return;
       setActiveRoleState(role);
       const suggested = DEFAULT_REVIEWER_FOR_ROLE[role];
       setActiveReviewerNameState(suggested);
@@ -302,7 +336,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       }
       setLearnerProgress(etraceRepo.getLearnerProgress(suggested));
     },
-    []
+    [sessionUser, practiceMode]
   );
 
   const resetDemoData = useCallback(async () => {
@@ -318,7 +352,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     }
     await etraceRepo.ensureSeededBlobs();
     setSnapshot(etraceRepo.getSnapshot());
-  }, []);
+    if (!enabled && sessionUser) {
+      setActiveRoleState(sessionUser.role);
+      setActiveReviewerNameState(sessionUser.name);
+    }
+  }, [sessionUser]);
 
   const togglePracticeMode = useCallback(async () => {
     await setPracticeMode(!practiceMode);
@@ -473,6 +511,78 @@ export function Providers({ children }: { children: React.ReactNode }) {
     },
     [activeRole, activeReviewerName]
   );
+
+  /* ---------------- server sync (live ledger only; Practice stays local) ---------------- */
+  const adoptRemote = useCallback(async (): Promise<boolean> => {
+    const remote = await fetchLedger();
+    if (remote.status !== 'ok') return false;
+    etraceRepo.hydrateRemote(remote.snapshot);
+    versionRef.current = remote.version;
+    syncedRef.current = remote.snapshot;
+    setSnapshot(remote.snapshot);
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated || !sessionUser || practiceMode) return;
+    if (snapshot === syncedRef.current) return;
+    const timer = setTimeout(async () => {
+      if (savingRef.current) return;
+      savingRef.current = true;
+      setSyncStatus('saving');
+      const toSend = snapshot;
+      const res = await pushLedger(versionRef.current, toSend);
+      savingRef.current = false;
+      setSyncTick((t) => t + 1); // re-check for edits made while saving
+      if (!res.ok && res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      if (res.ok) {
+        versionRef.current = res.version;
+        syncedRef.current = toSend;
+        setSyncStatus('saved');
+        setSyncMessage(null);
+      } else if (res.status === 409) {
+        await adoptRemote();
+        setSyncStatus('error');
+        setSyncMessage('Someone else updated the ledger. Your screen was refreshed; please repeat your last change.');
+      } else if (res.status === 0) {
+        setSyncStatus('error');
+        setSyncMessage('Offline: changes are kept on this device and will retry.');
+        setTimeout(() => setSnapshot((s) => ({ ...s })), 8000);
+      } else {
+        await adoptRemote();
+        setSyncStatus('error');
+        setSyncMessage(`Change was not accepted by the server: ${res.error}`);
+      }
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [snapshot, isHydrated, sessionUser, practiceMode, adoptRemote, syncTick]);
+
+  // Pick up other people's changes while idle.
+  useEffect(() => {
+    if (!isHydrated || !sessionUser || practiceMode) return;
+    const id = setInterval(async () => {
+      if (savingRef.current || snapshot !== syncedRef.current) return;
+      const remote = await fetchLedger();
+      if (remote.status === 'ok' && remote.version !== versionRef.current) {
+        etraceRepo.hydrateRemote(remote.snapshot);
+        versionRef.current = remote.version;
+        syncedRef.current = remote.snapshot;
+        setSnapshot(remote.snapshot);
+      } else if (remote.status === 'unauthenticated') {
+        window.location.href = '/login';
+      }
+    }, 20000);
+    return () => clearInterval(id);
+  }, [isHydrated, sessionUser, practiceMode, snapshot]);
+
+  const signOutUser = useCallback(async () => {
+    await signOutRequest();
+    window.localStorage.removeItem('etrace_ledger_v5');
+    window.location.href = '/login';
+  }, []);
 
   const scopedSnapshot = useMemo(
     () => scopeSnapshot(snapshot, activeElectionId),
@@ -839,6 +949,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
           setActiveElectionId,
           createElection,
           allElections: snapshot.elections,
+          sessionUser,
+          syncStatus,
+          syncMessage,
+          signOutUser,
           snapshot: scopedSnapshot,
           isHydrated,
           inspectedUnitId,

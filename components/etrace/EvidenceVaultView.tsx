@@ -69,7 +69,7 @@ function GalleryThumbnail({ doc }: { doc: ResultDocument }) {
     let active = true;
     let createdUrl: string | null = null;
     if (doc.mimeType.startsWith('image/')) {
-      getVaultBlob(doc.id).then((blob) => {
+      getVaultBlob(doc.id, doc.sha256Hash).then((blob) => {
         if (!active || !blob) return;
         createdUrl = URL.createObjectURL(blob);
         setPreviewUrl(createdUrl);

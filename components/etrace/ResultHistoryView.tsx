@@ -93,7 +93,7 @@ function VaultDocThumbnail({ doc }: { doc: ResultDocument }) {
     let active = true;
     let objectUrl: string | null = null;
     if (doc.mimeType.startsWith('image/')) {
-      getVaultBlob(doc.id).then((blob) => {
+      getVaultBlob(doc.id, doc.sha256Hash).then((blob) => {
         if (!active || !blob) return;
         objectUrl = URL.createObjectURL(blob);
         setPreviewUrl(objectUrl);

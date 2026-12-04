@@ -29,6 +29,7 @@ import {
 } from 'recharts';
 import { useETrace } from './Providers';
 import { formatNumberEn } from '@/lib/data/format';
+import { NewElectionWizard } from './NewElectionWizard';
 import { CountUpNumber, DemoDataLabel, HashChip, StatusBadge } from './ui';
 import { etraceRepo } from '@/lib/data/repository';
 import { PollingUnit, VerificationStatus } from '@/lib/data/types';
@@ -137,12 +138,14 @@ export function OverviewDashboard() {
     togglePracticeMode,
     activeRole,
     allElections,
+    sessionUser,
   } = useETrace();
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'scenarios' | VerificationStatus>(
     'scenarios'
   );
   const [hoveredUnit, setHoveredUnit] = useState<PollingUnit | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const metrics = useMemo(() => {
     void snapshot;
@@ -198,6 +201,23 @@ export function OverviewDashboard() {
     );
   }
 
+  if (snapshot.elections.length === 0) {
+    return (
+      <div className="surface-card rounded-[24px] p-10 sm:p-14 text-center max-w-xl mx-auto space-y-4">
+        <h2 className="text-[26px] font-semibold tracking-tight">No elections yet</h2>
+        <p className="text-[15px] text-[var(--text-muted)]">Create your first election to start collecting and verifying evidence.</p>
+        <button
+          type="button"
+          onClick={() => setWizardOpen(true)}
+          className="rounded-full bg-[var(--accent-verified)] px-6 py-3 text-[15px] font-semibold"
+        >
+          Create election
+        </button>
+        <NewElectionWizard open={wizardOpen} onClose={() => setWizardOpen(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-3">
@@ -209,7 +229,7 @@ export function OverviewDashboard() {
             </span>
           )}
         </p>
-        {snapshot.elections[0]?.isDemoData && (
+        {snapshot.elections[0]?.isDemoData && !sessionUser && (
           <button
             type="button"
             onClick={resetDemoData}

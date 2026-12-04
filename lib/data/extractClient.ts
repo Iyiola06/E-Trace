@@ -74,7 +74,7 @@ export async function runDocumentExtraction(params: {
   let fallbackNotice: string | undefined;
 
   try {
-    const blob = await getVaultBlob(doc.id);
+    const blob = await getVaultBlob(doc.id, doc.sha256Hash);
     if (!blob) {
       throw new Error('Document binary was not found in IndexedDB.');
     }

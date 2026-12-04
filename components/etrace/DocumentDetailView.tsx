@@ -111,7 +111,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
     let active = true;
     let objectUrl: string | null = null;
 
-    getVaultBlob(doc.id).then((blob) => {
+    getVaultBlob(doc.id, doc.sha256Hash).then((blob) => {
       if (!active) return;
       if (!blob) {
         setBlobMissing(true);
@@ -202,7 +202,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
 
   const handleReverifyFingerprint = async () => {
     setVerifying(true);
-    const blob = await getVaultBlob(doc.id);
+    const blob = await getVaultBlob(doc.id, doc.sha256Hash);
     if (!blob) {
       setVerifyOutput({
         result: 'mismatch',
@@ -228,7 +228,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
   };
 
   const handleDownload = async () => {
-    const blob = await getVaultBlob(doc.id);
+    const blob = await getVaultBlob(doc.id, doc.sha256Hash);
     if (!blob) return;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

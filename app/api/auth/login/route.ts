@@ -1,0 +1,21 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { authenticate, rateLimit, setSessionCookie } from '@/lib/server/auth';
+
+export const runtime = 'nodejs';
+
+const Body = z.object({ email: z.string().max(200), password: z.string().max(200) });
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  const key = `login:${ip}:${parsed.data.email.toLowerCase()}`;
+  if (!rateLimit(key, 8, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many attempts. Wait a few minutes.' }, { status: 429 });
+  }
+  const user = await authenticate(parsed.data.email, parsed.data.password);
+  if (!user) return NextResponse.json({ error: 'Incorrect email or password.' }, { status: 401 });
+  await setSessionCookie(user.id);
+  return NextResponse.json({ user });
+}

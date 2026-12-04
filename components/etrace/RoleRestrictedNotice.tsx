@@ -15,7 +15,8 @@ export function RoleRestrictedNotice({
   reason: string;
   suggestedRoles?: Role[];
 }) {
-  const { activeRole, setActiveRole } = useETrace();
+  const { activeRole, setActiveRole, sessionUser, practiceMode } = useETrace();
+  const locked = Boolean(sessionUser) && !practiceMode;
 
   return (
     <div
@@ -40,7 +41,13 @@ export function RoleRestrictedNotice({
         </div>
       </div>
 
-      {suggestedRoles.length > 0 && (
+      {locked && (
+        <p className="text-sm text-[var(--text-muted)]">
+          Your role is assigned by an administrator. Ask one to grant access if you need this module.
+        </p>
+      )}
+
+      {!locked && suggestedRoles.length > 0 && (
         <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-4 space-y-2.5">
           <p className="text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-verified)]" aria-hidden="true" />

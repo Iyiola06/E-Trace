@@ -3,10 +3,17 @@ import { Type } from '@google/genai';
 import { z } from 'zod';
 import { getServerGeminiClient } from '@/lib/gemini';
 import { GeminiDocumentExtractionSchema } from '@/lib/data/extractionSchema';
+import { getSessionUser, rateLimit } from '@/lib/server/auth';
+import { ROLE_PERMISSION_SPECS } from '@/lib/auth/permissions';
+
+export const runtime = 'nodejs';
+
+const MAX_BASE64_CHARS = 14 * 1024 * 1024; // ~10 MB binary
+const ALLOWED_MIME = /^(image\/(png|jpeg|webp)|application\/pdf)$/;
 
 const RequestBodySchema = z.object({
-  mimeType: z.string().min(1),
-  base64Data: z.string().min(1),
+  mimeType: z.string().regex(ALLOWED_MIME, 'Unsupported file type'),
+  base64Data: z.string().min(1).max(MAX_BASE64_CHARS),
   documentCode: z.string().optional(),
   locationLabel: z.string().optional(),
 });
@@ -43,6 +50,22 @@ const numberFieldSchema = {
 };
 
 export async function POST(req: NextRequest) {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Sign in required.', upstreamUnavailable: false }, { status: 401 });
+  }
+  if (!ROLE_PERMISSION_SPECS[user.role].actions.review_extraction && !ROLE_PERMISSION_SPECS[user.role].actions.upload_evidence) {
+    return NextResponse.json({ error: `${user.role} may not run extraction.`, upstreamUnavailable: false }, { status: 403 });
+  }
+  // AI calls cost money: cap per user.
+  if (!rateLimit(`extract:${user.id}`, 20, 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many extraction requests. Wait a minute.', upstreamUnavailable: false }, { status: 429 });
+  }
+  const declared = Number(req.headers.get('content-length') ?? 0);
+  if (declared > MAX_BASE64_CHARS + 4096) {
+    return NextResponse.json({ error: 'File too large for extraction (max ~10 MB).', upstreamUnavailable: false }, { status: 413 });
+  }
+
   try {
     const rawBody = await req.json();
     const parsedReq = RequestBodySchema.safeParse(rawBody);
@@ -79,7 +102,7 @@ CRITICAL RULES:
 3. Do not correct arithmetic mismatches. Transcribe exact visible numbers even if sums do not match.`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
       contents: {
         parts: [
           {

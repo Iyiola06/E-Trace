@@ -1,0 +1,130 @@
+// End-to-end API smoke test. Usage: BASE=http://localhost:3000 node scripts/smoke.mjs
+// Expects a FRESH database (first registered user becomes Super Administrator).
+import { createHash, randomUUID } from 'node:crypto';
+
+const BASE = process.env.BASE ?? 'http://localhost:3000';
+let failures = 0;
+const ok = (name, cond, extra = '') => {
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '  ' + extra}`);
+  if (!cond) failures++;
+};
+
+class Client {
+  cookie = '';
+  async req(path, init = {}) {
+    const res = await fetch(BASE + path, { ...init, headers: { ...(init.headers ?? {}), cookie: this.cookie }, redirect: 'manual' });
+    const set = res.headers.get('set-cookie');
+    if (set) this.cookie = set.split(';')[0];
+    return res;
+  }
+  json(path, method, body) {
+    return this.req(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  }
+}
+
+const tag = randomUUID().slice(0, 8);
+const admin = new Client();
+const analyst = new Client();
+const publicUser = new Client();
+const anon = new Client();
+
+// --- auth
+ok('anonymous ledger read is rejected', (await anon.req('/api/ledger')).status === 401);
+ok('weak password rejected', (await anon.json('/api/auth/register', 'POST', { email: `x${tag}@t.com`, name: 'X', password: 'short' })).status === 400);
+const r1 = await admin.json('/api/auth/register', 'POST', { email: `admin${tag}@t.com`, name: 'Admin', password: 'correct horse battery' });
+const adminUser = (await r1.json()).user;
+ok('first account becomes Super Administrator', adminUser?.role === 'Super Administrator', JSON.stringify(adminUser));
+const r2 = await analyst.json('/api/auth/register', 'POST', { email: `ana${tag}@t.com`, name: 'Ana', password: 'correct horse battery' });
+const anaUser = (await r2.json()).user;
+ok('second account starts as Public User', anaUser?.role === 'Public User');
+await publicUser.json('/api/auth/register', 'POST', { email: `pub${tag}@t.com`, name: 'Pub', password: 'correct horse battery' });
+ok('duplicate email rejected', (await anon.json('/api/auth/register', 'POST', { email: `admin${tag}@t.com`, name: 'D', password: 'correct horse battery' })).status === 409);
+ok('wrong password rejected', (await anon.json('/api/auth/login', 'POST', { email: `admin${tag}@t.com`, password: 'wrong wrong wrong' })).status === 401);
+ok('forged cookie rejected', (await new Client().req('/api/ledger', { headers: { cookie: 'etrace_session=abc.9999999999.zzz' } })).status === 401);
+
+// --- role management
+ok('non-admin cannot list users', (await analyst.req('/api/users')).status === 403);
+ok('admin promotes analyst', (await admin.json('/api/users', 'PATCH', { id: anaUser.id, role: 'Verification Analyst' })).status === 200);
+ok('admin cannot demote self', (await admin.json('/api/users', 'PATCH', { id: adminUser.id, role: 'Public User' })).status === 400);
+
+// --- ledger
+const g = await admin.req('/api/ledger');
+const ledger = await g.json();
+ok('ledger loads with demo data in dev', g.status === 200 && ledger.snapshot.pollingUnits.length > 0 && ledger.version >= 1);
+const chain = ledger.snapshot.auditLogs;
+ok('server returned audit chain', chain.length > 0);
+
+// helper to append a valid audit entry
+const { createHash: ch } = await import('node:crypto');
+const sha = (t) => ch('sha256').update(t).digest('hex');
+function appendAudit(logs, role, detail = 'smoke') {
+  const last = [...logs].sort((a, b) => a.sequence - b.sequence).at(-1);
+  const base = { id: `aud-${String(last.sequence + 1).padStart(3, '0')}`, timestamp: new Date().toISOString(), actorId: 'u', actorName: 'smoke', actorRole: role, action: 'SMOKE', targetType: 'system', targetId: 'smoke', detail, previousHash: last.entryHash };
+  const entryHash = sha(JSON.stringify(base));
+  return [{ ...base, sequence: last.sequence + 1, entryHash, integrityHash: entryHash }, ...logs];
+}
+
+// valid write by admin
+const next = structuredClone(ledger.snapshot);
+next.auditLogs = appendAudit(next.auditLogs, 'Super Administrator', 'valid append');
+const put1 = await admin.json('/api/ledger', 'PUT', { baseVersion: ledger.version, snapshot: next });
+ok('valid append accepted', put1.status === 200, await put1.clone().text());
+const v2 = (await put1.json()).version;
+
+// stale version
+const stale = await admin.json('/api/ledger', 'PUT', { baseVersion: ledger.version, snapshot: next });
+ok('stale baseVersion -> 409', stale.status === 409);
+
+// tamper: rewrite history
+const cur = (await (await admin.req('/api/ledger')).json());
+const tampered = structuredClone(cur.snapshot);
+tampered.auditLogs[tampered.auditLogs.length - 1].detail = 'rewritten';
+const tp = await admin.json('/api/ledger', 'PUT', { baseVersion: cur.version, snapshot: tampered });
+ok('altered history rejected', tp.status === 422, String(tp.status));
+
+// removal
+const removed = structuredClone(cur.snapshot);
+removed.auditLogs = removed.auditLogs.slice(1);
+ok('deleted audit entries rejected', (await admin.json('/api/ledger', 'PUT', { baseVersion: cur.version, snapshot: removed })).status === 422);
+
+// role spoofing
+const spoof = structuredClone(cur.snapshot);
+spoof.auditLogs = appendAudit(spoof.auditLogs, 'Independent Auditor');
+ok('audit entry with wrong role rejected', (await admin.json('/api/ledger', 'PUT', { baseVersion: cur.version, snapshot: spoof })).status === 403);
+
+// public user cannot change data
+const pubLedger = await (await publicUser.req('/api/ledger')).json();
+const pubEdit = structuredClone(pubLedger.snapshot);
+pubEdit.investigations = [];
+pubEdit.auditLogs = appendAudit(pubEdit.auditLogs, 'Public User');
+ok('Public User write rejected', (await publicUser.json('/api/ledger', 'PUT', { baseVersion: pubLedger.version, snapshot: pubEdit })).status === 403);
+
+// analyst (promoted) may edit investigations but not users/other
+const anaLedger = await (await analyst.req('/api/ledger')).json();
+ok('promoted role is applied server-side', anaLedger.user.role === 'Verification Analyst');
+const anaEdit = structuredClone(anaLedger.snapshot);
+anaEdit.investigations = anaEdit.investigations.slice(0, 1);
+anaEdit.auditLogs = appendAudit(anaEdit.auditLogs, 'Verification Analyst');
+ok('analyst investigation edit accepted', (await analyst.json('/api/ledger', 'PUT', { baseVersion: anaLedger.version, snapshot: anaEdit })).status === 200);
+
+// --- blobs
+const bytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>' + tag);
+const hash = createHash('sha256').update(bytes).digest('hex');
+const up = (c, h, body, type = 'image/svg+xml') => c.req(`/api/blobs/${h}`, { method: 'PUT', headers: { 'content-type': type }, body });
+ok('public user cannot upload evidence', (await up(publicUser, hash, bytes)).status === 403);
+ok('hash mismatch rejected', (await up(admin, 'a'.repeat(64), bytes)).status === 422);
+ok('disallowed type rejected', (await up(admin, hash, bytes, 'text/html')).status === 415);
+ok('valid upload stored', (await up(admin, hash, bytes)).status === 201);
+ok('re-upload is idempotent', (await up(admin, hash, bytes)).status === 200);
+const dl = await admin.req(`/api/blobs/${hash}`);
+ok('download returns identical bytes', dl.status === 200 && Buffer.from(await dl.arrayBuffer()).equals(bytes));
+ok('anonymous blob read rejected', (await anon.req(`/api/blobs/${hash}`)).status === 401);
+
+// --- extract endpoint hardening
+ok('extract requires auth', (await anon.json('/api/extract', 'POST', { mimeType: 'image/png', base64Data: 'AAAA' })).status === 401);
+
+// --- logout
+await admin.json('/api/auth/logout', 'POST', {});
+void v2;
+console.log(failures ? `\n${failures} FAILED` : '\nAll smoke checks passed');
+process.exit(failures ? 1 : 0);

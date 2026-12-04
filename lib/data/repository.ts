@@ -1,5 +1,6 @@
 import { createSeedSnapshot, VAULT_SEED_TEMPLATES } from './seed';
 import { scopeSnapshot } from './scope';
+import { uploadEvidenceBlob } from './syncClient';
 import {
   AccessLevel,
   AuditLog,
@@ -224,6 +225,7 @@ export interface IETraceRepository {
     actorName?: string
   ): { snapshot: ETraceSnapshot; election: Election };
   setActiveElection(electionId: string): void;
+  hydrateRemote(snapshot: ETraceSnapshot): void;
   recordDocumentedCorrection(params: {
     pollingUnitId: string;
     stage: ElectionStage;
@@ -369,6 +371,18 @@ class LocalStorageETraceRepository implements IETraceRepository {
   }
 
   private activeElectionId: string | null = null;
+
+  /** Replace the live (non-practice) ledger with the server's authoritative copy. */
+  hydrateRemote(snapshot: ETraceSnapshot): void {
+    this.liveMemoryCache = snapshot;
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch {
+        // storage quota: in-memory copy remains authoritative for this session
+      }
+    }
+  }
 
   setActiveElection(electionId: string): void {
     this.activeElectionId = electionId;
@@ -932,6 +946,10 @@ class LocalStorageETraceRepository implements IETraceRepository {
 
     // Store raw binary blob in IndexedDB
     await putVaultBlob(docId, input.blob);
+    if (!this.practiceMode) {
+      // Server recomputes the SHA-256 and stores a write-once copy; failure is surfaced by the next sync.
+      void uploadEvidenceBlob(input.sha256Hash, input.blob);
+    }
 
     const action = input.duplicateOfDocumentId
       ? 'DUPLICATE_HASH_QUARANTINED'

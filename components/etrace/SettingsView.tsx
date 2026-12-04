@@ -24,6 +24,8 @@ const DEMO_ROLES: Role[] = [
   'Public User',
 ];
 
+import { TeamPanel } from './TeamPanel';
+
 export function SettingsView() {
   const {
     theme,
@@ -36,6 +38,7 @@ export function SettingsView() {
     togglePracticeMode,
     resetPracticeData,
     resetDemoData,
+    sessionUser,
     replayWelcome,
     resetAcademyProgress,
     startTour,
@@ -53,6 +56,7 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <TeamPanel />
       {statusMessage && (
         <div className="rounded-[8px] border border-[var(--accent-verified)]/45 bg-[var(--accent-verified)]/10 px-4 py-2.5 text-xs text-[var(--accent-verified)]">
           {statusMessage}
@@ -246,6 +250,7 @@ export function SettingsView() {
             Reset practice data
           </button>
 
+          {!sessionUser && (
           <button
             type="button"
             onClick={async () => {
@@ -257,6 +262,7 @@ export function SettingsView() {
             <RotateCcw className="w-3.5 h-3.5 text-[var(--accent-discrepancy)]" aria-hidden="true" />
             Reset Demo Ledger
           </button>
+          )}
 
           <button
             type="button"

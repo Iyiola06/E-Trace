@@ -21,6 +21,7 @@ import {
 } from '@/lib/data/extraction';
 import { canRoleAccessDocument } from '@/lib/data/repository';
 import { canPerformAction } from '@/lib/auth/permissions';
+import { formatUtcShortDate } from '@/lib/data/format';
 
 const STAGE_ORDER: Array<'Extracted' | 'In review' | 'Awaiting second reviewer' | 'Confirmed'> = [
   'Extracted',
@@ -60,7 +61,10 @@ const STAGE_META: Record<
   },
 };
 
-function formatRelativeAge(isoDate: string): string {
+function formatRelativeAge(isoDate: string, isHydrated: boolean): string {
+  if (!isHydrated) {
+    return formatUtcShortDate(isoDate);
+  }
   const diffMs = Math.max(0, Date.now() - new Date(isoDate).getTime());
   const mins = Math.floor(diffMs / 60000);
   if (mins < 60) return `${mins}m`;
@@ -106,7 +110,7 @@ function PriorityBadge({ priority }: { priority: ReviewPriority }) {
 }
 
 export function VerificationQueueView() {
-  const { snapshot, activeRole } = useETrace();
+  const { snapshot, activeRole, isHydrated } = useETrace();
 
   const [stageFilter, setStageFilter] = useState<'all' | DocumentReviewQueueStage>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | ReviewPriority>('all');
@@ -167,7 +171,7 @@ export function VerificationQueueView() {
           stage,
           priority,
           assignee,
-          ageLabel: formatRelativeAge(session?.extractedAt ?? doc.uploadedAt),
+          ageLabel: formatRelativeAge(session?.extractedAt ?? doc.uploadedAt, isHydrated),
           totalFields: activeFields.length,
           confirmedCount,
           lowConfCount,
@@ -194,7 +198,7 @@ export function VerificationQueueView() {
         }
         return priorityWeight[a.priority] - priorityWeight[b.priority];
       });
-  }, [accessibleDocs, snapshot.reviewSessions]);
+  }, [accessibleDocs, snapshot.reviewSessions, isHydrated]);
 
   const stageCounts = useMemo(() => {
     const counts: Record<DocumentReviewQueueStage, number> = {

@@ -28,6 +28,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useETrace } from './Providers';
+import { formatNumberEn } from '@/lib/data/format';
 import { CountUpNumber, DemoDataLabel, HashChip, StatusBadge } from './ui';
 import { etraceRepo } from '@/lib/data/repository';
 import { PollingUnit, VerificationStatus } from '@/lib/data/types';
@@ -725,10 +726,10 @@ export function OverviewDashboard() {
                     {row.candidate.partyCode}
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono-tabular text-[var(--text-primary)]">
-                    {row.pollingUnitTotal.toLocaleString()}
+                    {formatNumberEn(row.pollingUnitTotal)}
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono-tabular text-[var(--text-primary)]">
-                    {row.wardCollationTotal.toLocaleString()}
+                    {formatNumberEn(row.wardCollationTotal)}
                   </td>
                   <td
                     className={`py-2.5 pl-3 text-right font-mono-tabular font-semibold ${
@@ -831,7 +832,7 @@ export function OverviewDashboard() {
                       )}
                     </td>
                     <td className="py-3 px-3 text-right font-mono-tabular text-[var(--text-primary)]">
-                      {pu.accreditedVoters.toLocaleString()}
+                      {formatNumberEn(pu.accreditedVoters)}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <StatusBadge status={pu.verificationStatus} />

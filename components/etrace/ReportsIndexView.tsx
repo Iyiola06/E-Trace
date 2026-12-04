@@ -13,6 +13,7 @@ import {
 import { useETrace } from './Providers';
 import { DemoDataLabel, HashChip } from './ui';
 import { canPerformAction, redactTextPII } from '@/lib/auth/permissions';
+import { formatUtcDate } from '@/lib/data/format';
 
 export function ReportsIndexView() {
   const router = useRouter();
@@ -193,7 +194,7 @@ export function ReportsIndexView() {
                   <div className="space-y-1">
                     <HashChip hash={rep.sha256Digest} label="Digest" />
                     <p className="text-[10px] text-[var(--text-muted)] font-mono-tabular">
-                      Ruleset v{rep.ruleSetVersion} · {new Date(rep.publishedAt).toLocaleDateString('en-GB')}
+                      Ruleset v{rep.ruleSetVersion} · {formatUtcDate(rep.publishedAt)}
                     </p>
                   </div>
                   <Link

@@ -14,6 +14,7 @@ import { useETrace } from './Providers';
 import { ChainIntegrityIndicator, DemoDataLabel, HashChip } from './ui';
 import { TermTooltip } from './TermTooltip';
 import { verifyAuditLogChain } from '@/lib/data/crypto';
+import { formatUtcShortDateTime } from '@/lib/data/format';
 import { AuditLog, Role } from '@/lib/data/types';
 
 const ROLES: Role[] = [
@@ -315,10 +316,7 @@ export function AuditLogView() {
                     #{String(entry.sequence).padStart(3, '0')}
                   </td>
                   <td className="py-3 px-3 font-mono-tabular text-[var(--text-muted)] whitespace-nowrap">
-                    {new Date(entry.timestamp).toLocaleString('en-GB', {
-                      dateStyle: 'short',
-                      timeStyle: 'medium',
-                    })}
+                    {formatUtcShortDateTime(entry.timestamp)}
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap">
                     <p className="font-medium text-[var(--text-primary)]">{entry.actorName}</p>

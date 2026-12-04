@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useETrace } from './Providers';
 import { DemoDataLabel, StatusBadge } from './ui';
+import { formatNumberEn } from '@/lib/data/format';
 import { InvestigationStatusLabel } from '@/lib/data/types';
 
 export function ResultHistoryIndexView() {
@@ -211,7 +212,7 @@ export function ResultHistoryIndexView() {
                       {getLgaName(pu.lgaId)} · {getWardName(pu.wardId)}
                     </td>
                     <td className="py-3 px-3 text-right font-mono-tabular text-[var(--text-primary)]">
-                      {pu.accreditedVoters.toLocaleString()}
+                      {formatNumberEn(pu.accreditedVoters)}
                     </td>
                     <td className="py-3 px-3">
                       <StatusBadge status={pu.verificationStatus} />

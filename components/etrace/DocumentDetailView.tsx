@@ -25,6 +25,11 @@ import { useETrace } from './Providers';
 import { runDocumentExtraction } from '@/lib/data/extractClient';
 import { computeQueueStage } from '@/lib/data/extraction';
 import {
+  formatNumberEn,
+  formatUtcDateTime,
+  formatUtcShortDateTime,
+} from '@/lib/data/format';
+import {
   AccessLevelBadge,
   ChainIntegrityIndicator,
   FingerprintDisclaimerBanner,
@@ -562,20 +567,14 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
               <div>
                 <dt className="text-[var(--text-muted)]">Registered At</dt>
                 <dd className="font-mono-tabular text-[var(--text-primary)] mt-0.5">
-                  {new Date(doc.uploadedAt).toLocaleString('en-GB', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
+                  {formatUtcDateTime(doc.uploadedAt)}
                 </dd>
               </div>
               <div>
                 <dt className="text-[var(--text-muted)]">Original Date (if reliably available)</dt>
                 <dd className="font-mono-tabular text-[var(--text-primary)] mt-0.5">
                   {doc.originalCreatedAt
-                    ? new Date(doc.originalCreatedAt).toLocaleString('en-GB', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })
+                    ? formatUtcDateTime(doc.originalCreatedAt)
                     : 'Not recorded'}
                 </dd>
               </div>
@@ -657,7 +656,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
                       <StatusBadge status={verDoc.status} />
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                      Uploaded {new Date(verDoc.uploadedAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })} by {redactCollectorName(verDoc.collectorName, activeRole)}
+                      Uploaded {formatUtcShortDateTime(verDoc.uploadedAt)} by {redactCollectorName(verDoc.collectorName, activeRole)}
                     </p>
                   </Link>
                 );
@@ -716,7 +715,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
                           : c.field?.replace(/_/g, ' ')}
                       </td>
                       <td className="py-2 pl-2 text-right font-mono-tabular font-semibold text-[var(--text-primary)]">
-                        {c.value.toLocaleString()}
+                        {formatNumberEn(c.value)}
                       </td>
                     </tr>
                   ))}
@@ -750,10 +749,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
                       #{entry.sequence} · {entry.action}
                     </span>
                     <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-                      {new Date(entry.timestamp).toLocaleString('en-GB', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
+                      {formatUtcShortDateTime(entry.timestamp)}
                     </span>
                   </div>
                   <p className="text-[var(--text-muted)]">{redactTextPII(entry.detail, activeRole)}</p>

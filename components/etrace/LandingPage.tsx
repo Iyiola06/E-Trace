@@ -32,6 +32,7 @@ import {
   StatusBadge,
 } from './ui';
 import { Role, VerificationReport } from '@/lib/data/types';
+import { formatUtcDate } from '@/lib/data/format';
 
 interface TimelineStageDemo {
   id: 'polling_unit' | 'ward' | 'lga' | 'state';
@@ -199,7 +200,8 @@ const ROLES: Role[] = [
 export function LandingPage() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
-  const { theme, toggleTheme, snapshot, activeRole, setActiveRole } = useETrace();
+  const { theme, toggleTheme, snapshot, isHydrated, activeRole, setActiveRole } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [timelineMode, setTimelineMode] = useState<'discrepancy' | 'consistent'>('discrepancy');
@@ -366,7 +368,7 @@ export function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Left Editorial Proposition */}
             <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 space-y-6"
@@ -457,7 +459,7 @@ export function LandingPage() {
                 </div>
 
                 {/* Sequential Animated Timeline Nodes */}
-                <div className="relative space-y-3" role="list" aria-label="Result transmission stages">
+                <div className="relative space-y-3" aria-label="Result transmission stages">
                   {stages.map((stage, idx) => {
                     const isSelected = idx === selectedStageIndex;
                     const isAmber = stage.status === 'discrepancy';
@@ -474,11 +476,11 @@ export function LandingPage() {
                         key={`${timelineMode}-${stage.id}`}
                         type="button"
                         onClick={() => setSelectedStageIndex(idx)}
-                        initial={shouldReduceMotion ? false : { opacity: 0, x: -6 }}
+                        initial={reduceMotion ? false : { opacity: 0, x: -6 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{
                           duration: 0.24,
-                          delay: shouldReduceMotion ? 0 : idx * 0.11,
+                          delay: reduceMotion ? 0 : idx * 0.11,
                           ease: [0.16, 1, 0.3, 1],
                         }}
                         className={`w-full text-left rounded-[8px] border p-3.5 transition-colors flex items-start justify-between gap-3 ${
@@ -487,8 +489,8 @@ export function LandingPage() {
                             : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:bg-[var(--bg-raised)]/60'
                         }`}
                       >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <div className="flex flex-col items-center pt-1 shrink-0">
+                        <span className="flex items-start gap-3 min-w-0">
+                          <span className="flex flex-col items-center pt-1 shrink-0">
                             <span
                               className="w-2.5 h-2.5 rounded-full"
                               style={{ backgroundColor: nodeColor }}
@@ -500,17 +502,17 @@ export function LandingPage() {
                                 aria-hidden="true"
                               />
                             )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
+                          </span>
+                          <span className="block min-w-0">
+                            <span className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-semibold text-[var(--text-primary)]">
                                 {stage.stageLabel}
                               </span>
                               <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] truncate">
                                 {stage.formLabel}
                               </span>
-                            </div>
-                            <p className="text-xs text-[var(--text-muted)] mt-1">
+                            </span>
+                            <span className="block text-xs text-[var(--text-muted)] mt-1">
                               {stage.timestamp} · Cand. A:{' '}
                               <span className="font-mono-tabular text-[var(--text-primary)] font-medium">
                                 {stage.candA}
@@ -519,9 +521,9 @@ export function LandingPage() {
                               <span className="font-mono-tabular text-[var(--text-primary)] font-medium">
                                 {stage.candB}
                               </span>
-                            </p>
-                          </div>
-                        </div>
+                            </span>
+                          </span>
+                        </span>
 
                         <StatusBadge status={stage.status} />
                       </motion.button>
@@ -799,7 +801,7 @@ export function LandingPage() {
                         {report.reportCode}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{new Date(report.publishedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                      <span>{formatUtcDate(report.publishedAt)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{report.pollingUnitsReviewed} Units Reviewed</span>
                     </div>

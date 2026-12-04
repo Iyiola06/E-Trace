@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, MapPin, ShieldCheck, Vote } from 'lucide-react';
 import { useETrace } from './Providers';
 import { DemoDataLabel, StatusBadge } from './ui';
+import { formatNumberEn } from '@/lib/data/format';
 
 export function ElectionsView() {
   const { snapshot, activeElectionId, setActiveElectionId } = useETrace();
@@ -53,7 +54,7 @@ export function ElectionsView() {
                     {el.title}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {state?.name ?? 'Kora State'} · {state?.registeredVoters.toLocaleString() ?? '0'} registered voters · {lgas.length} LGAs · {units.length} sampled polling units
+                    {state?.name ?? 'Kora State'} · {state ? formatNumberEn(state.registeredVoters) : '0'} registered voters · {lgas.length} LGAs · {units.length} sampled polling units
                   </p>
                 </div>
 

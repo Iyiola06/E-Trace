@@ -29,6 +29,7 @@ import { canRoleAccessDocument } from '@/lib/data/repository';
 import { canPerformAction, redactCollectorName } from '@/lib/auth/permissions';
 import { getVaultBlob } from '@/lib/data/blobStore';
 import { verifyAuditLogChain } from '@/lib/data/crypto';
+import { formatUtcDate } from '@/lib/data/format';
 import {
   DocumentCategory,
   ResultDocument,
@@ -512,11 +513,7 @@ export function EvidenceVaultView() {
                         {doc.documentCode}
                       </Link>
                       <span className="block text-[10px] text-[var(--text-muted)]">
-                        {new Date(doc.uploadedAt).toLocaleDateString('en-GB', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                        {formatUtcDate(doc.uploadedAt)}
                       </span>
                     </td>
                     <td className="py-3 px-3 min-w-[210px]">

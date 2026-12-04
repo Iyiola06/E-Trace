@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useETrace } from './Providers';
 import { redactCollectorName, redactTextPII } from '@/lib/auth/permissions';
+import { formatNumberEn, formatUtcShortDateTime } from '@/lib/data/format';
 
 function escapeCsvCell(value: string | number | null | undefined): string {
   const str = value === null || value === undefined ? '' : String(value);
@@ -259,11 +260,11 @@ export function ReportDetailView({ reportId }: { reportId: string }) {
                         </td>
                         <td className="py-2.5 px-3 text-[#5A6572]">{row.originalStage}</td>
                         <td className="py-2.5 px-3 text-right font-mono-tabular">
-                          {row.originalValue !== null ? row.originalValue.toLocaleString() : 'N/A'}
+                          {row.originalValue !== null ? formatNumberEn(row.originalValue) : 'N/A'}
                         </td>
                         <td className="py-2.5 px-3 text-[#5A6572]">{row.subsequentStage}</td>
                         <td className="py-2.5 px-3 text-right font-mono-tabular">
-                          {row.subsequentValue !== null ? row.subsequentValue.toLocaleString() : 'N/A'}
+                          {row.subsequentValue !== null ? formatNumberEn(row.subsequentValue) : 'N/A'}
                         </td>
                         <td
                           className={`py-2.5 px-3 text-right font-mono-tabular font-semibold ${
@@ -345,7 +346,7 @@ export function ReportDetailView({ reportId }: { reportId: string }) {
                   {report.chronologicalEvents.map((ev) => (
                     <li key={ev.id} className="space-y-0.5 text-xs">
                       <span className="font-mono-tabular text-[10px] text-[#5A6572]">
-                        {new Date(ev.occurredAt).toLocaleString('en-GB')} · {ev.stage}
+                        {formatUtcShortDateTime(ev.occurredAt)} · {ev.stage}
                       </span>
                       <p className="font-semibold text-[#14181D]">{ev.title}</p>
                       <p className="text-[#5A6572] leading-relaxed">

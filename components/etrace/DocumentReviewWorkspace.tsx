@@ -33,6 +33,7 @@ import {
 } from './ui';
 import { TermTooltip } from './TermTooltip';
 import { getVaultBlob } from '@/lib/data/blobStore';
+import { formatNumberEn, formatUtcShortDateTime } from '@/lib/data/format';
 import { runDocumentExtraction } from '@/lib/data/extractClient';
 import {
   computeQueueStage,
@@ -621,7 +622,7 @@ export function DocumentReviewWorkspace({ documentId }: { documentId: string }) 
           </div>
 
           <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-            Extracted {new Date(session.extractedAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}
+            Extracted {formatUtcShortDateTime(session.extractedAt)}
           </span>
         </div>
       )}
@@ -1564,7 +1565,7 @@ export function DocumentReviewWorkspace({ documentId }: { documentId: string }) 
                         </div>
 
                         <span className="font-mono-tabular text-sm font-semibold text-[var(--text-primary)]">
-                          {claim.value.toLocaleString()}
+                          {formatNumberEn(claim.value)}
                         </span>
                       </div>
                     ))}

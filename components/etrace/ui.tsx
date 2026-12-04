@@ -21,6 +21,7 @@ import {
   VerificationStatus,
 } from '@/lib/data/types';
 import { verifyAuditLogChain } from '@/lib/data/crypto';
+import { formatNumberEn } from '@/lib/data/format';
 
 export function ETraceLogo({ compact = false }: { compact?: boolean }) {
   return (
@@ -338,7 +339,7 @@ export function CountUpNumber({
 
   return (
     <span className={`tabular-nums ${className}`}>
-      {renderedValue.toLocaleString()}
+      {formatNumberEn(renderedValue)}
       {suffix}
     </span>
   );

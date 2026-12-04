@@ -18,12 +18,14 @@ export function TourOverlay() {
   const pathname = usePathname();
   const shouldReduceMotion = useReducedMotion();
   const {
+    isHydrated,
     activeTourId,
     activeTourStepIndex,
     nextTourStep,
     prevTourStep,
     stopTour,
   } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   const tour = activeTourId ? getTourById(activeTourId) : undefined;
   const step = tour?.steps[activeTourStepIndex];
@@ -212,9 +214,9 @@ export function TourOverlay() {
         {/* Coach-mark Card */}
         <motion.div
           key={step.id}
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
           transition={{ duration: 0.18 }}
           onClick={(e) => e.stopPropagation()}
           style={

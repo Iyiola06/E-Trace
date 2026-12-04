@@ -15,6 +15,7 @@ import { useETrace } from './Providers';
 import { HashChip, SourceClassificationBadge, StatusBadge } from './ui';
 import { canRoleAccessDocument } from '@/lib/data/repository';
 import { ElectionStage } from '@/lib/data/types';
+import { formatNumberEn, formatUtcTime } from '@/lib/data/format';
 
 export function ForensicInspectorDrawer() {
   const {
@@ -157,13 +158,13 @@ export function ForensicInspectorDrawer() {
           <div className="surface-raised rounded-[6px] p-3">
             <p className="text-[11px] text-[var(--text-muted)]">Registered Voters</p>
             <p className="font-mono-tabular text-lg font-semibold text-[var(--text-primary)] mt-0.5">
-              {pu.registeredVoters.toLocaleString()}
+              {formatNumberEn(pu.registeredVoters)}
             </p>
           </div>
           <div className="surface-raised rounded-[6px] p-3">
             <p className="text-[11px] text-[var(--text-muted)]">Accredited Voters</p>
             <p className="font-mono-tabular text-lg font-semibold text-[var(--text-primary)] mt-0.5">
-              {pu.accreditedVoters.toLocaleString()}
+              {formatNumberEn(pu.accreditedVoters)}
             </p>
           </div>
           <div className="surface-raised rounded-[6px] p-3 col-span-2 sm:col-span-1">
@@ -405,7 +406,7 @@ export function ForensicInspectorDrawer() {
                           isSuperseded ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                         }`}
                       >
-                        {claim.value.toLocaleString()}
+                        {formatNumberEn(claim.value)}
                       </td>
                       <td className="py-2 px-3 text-[11px] text-[var(--text-muted)]">
                         <div className="flex items-center gap-1">
@@ -447,7 +448,7 @@ export function ForensicInspectorDrawer() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[var(--text-primary)]">{evt.title}</span>
                     <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-                      {new Date(evt.occurredAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                      {formatUtcTime(evt.occurredAt)}
                     </span>
                   </div>
                   <p className="text-[var(--text-muted)]">{evt.description}</p>

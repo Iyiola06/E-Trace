@@ -90,7 +90,9 @@ function resolveAlertStatus(
   if (disc) {
     const inv = snapshot.investigations.find((i) => i.discrepancyId === disc.id);
     if (inv) {
-      if (inv.status === 'concluded') return 'Closed';
+      if (inv.status === 'Closed') return 'Closed';
+      if (inv.status === 'Explained') return 'Explained';
+      if (inv.status === 'Unexplained') return 'Unexplained';
       return 'Under investigation';
     }
     if (disc.status === 'explained') return 'Explained';

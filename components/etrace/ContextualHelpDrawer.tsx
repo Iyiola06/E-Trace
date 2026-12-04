@@ -21,7 +21,8 @@ import { getLessonById } from '@/lib/academy/lessons';
 export function ContextualHelpDrawer() {
   const pathname = usePathname();
   const shouldReduceMotion = useReducedMotion();
-  const { startTour, practiceMode, togglePracticeMode, replayWelcome } = useETrace();
+  const { startTour, practiceMode, togglePracticeMode, replayWelcome, isHydrated } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
   const [open, setOpen] = useState(false);
 
   const screenHelp = resolveScreenHelp(pathname);
@@ -49,9 +50,9 @@ export function ContextualHelpDrawer() {
             onClick={() => setOpen(false)}
           >
             <motion.aside
-              initial={shouldReduceMotion ? false : { x: 320, opacity: 0.7 }}
+              initial={reduceMotion ? false : { x: 320, opacity: 0.7 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={shouldReduceMotion ? undefined : { x: 320, opacity: 0 }}
+              exit={reduceMotion ? undefined : { x: 320, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               aria-label="Contextual Screen Help"
               onClick={(e) => e.stopPropagation()}

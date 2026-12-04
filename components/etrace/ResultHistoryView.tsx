@@ -29,6 +29,7 @@ import {
   SourceClassificationBadge,
   StatusBadge,
 } from './ui';
+import { formatNumberEn } from '@/lib/data/format';
 import { EvidenceRelationshipGraph } from './EvidenceRelationshipGraph';
 import { TermTooltip } from './TermTooltip';
 import { canRoleAccessDocument } from '@/lib/data/repository';
@@ -149,6 +150,7 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
   const shouldReduceMotion = useReducedMotion();
   const {
     snapshot,
+    isHydrated,
     activeRole,
     verificationAlerts,
     updateUnitInvestigationStatus,
@@ -158,6 +160,7 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
     learnerProgress,
     markPracticeAction,
   } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   useEffect(() => {
     if (
@@ -613,11 +616,11 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
             <p className="text-xs text-[var(--text-muted)]">
               {lga?.name} LGA · {ward?.name} · Registered Voters:{' '}
               <span className="font-mono-tabular text-[var(--text-primary)]">
-                {pollingUnit.registeredVoters.toLocaleString()}
+                {formatNumberEn(pollingUnit.registeredVoters)}
               </span>{' '}
               · Accredited Voters:{' '}
               <span className="font-mono-tabular text-[var(--text-primary)]">
-                {pollingUnit.accreditedVoters.toLocaleString()}
+                {formatNumberEn(pollingUnit.accreditedVoters)}
               </span>
               {pollingUnit.scenarioLabel ? ` · ${pollingUnit.scenarioLabel}` : ''}
             </p>
@@ -758,11 +761,11 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
               return (
                 <React.Fragment key={bundle.stage}>
                   <motion.article
-                    initial={shouldReduceMotion ? false : { opacity: 0, x: -12 }}
+                    initial={reduceMotion ? false : { opacity: 0, x: -12 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{
                       duration: 0.28,
-                      delay: shouldReduceMotion ? 0 : idx * 0.08,
+                      delay: reduceMotion ? 0 : idx * 0.08,
                       ease: [0.16, 1, 0.3, 1],
                     }}
                     className={`w-[186px] shrink-0 rounded-[8px] p-3.5 flex flex-col justify-between gap-3 ${
@@ -864,19 +867,19 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
                                     : 'text-[var(--text-primary)]'
                                 }`}
                               >
-                                {candAVal !== null ? candAVal.toLocaleString() : 'N/A'}
+                                {candAVal !== null ? formatNumberEn(candAVal) : 'N/A'}
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-[var(--text-muted)]">Cand B (UPA)</span>
                               <span className="text-[var(--text-primary)]">
-                                {candBVal !== null ? candBVal.toLocaleString() : 'N/A'}
+                                {candBVal !== null ? formatNumberEn(candBVal) : 'N/A'}
                               </span>
                             </div>
                             <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-1">
                               <span className="text-[var(--text-muted)]">Total Cast</span>
                               <span className="font-semibold text-[var(--text-primary)]">
-                                {totalVal !== null ? totalVal.toLocaleString() : 'N/A'}
+                                {totalVal !== null ? formatNumberEn(totalVal) : 'N/A'}
                               </span>
                             </div>
                           </div>
@@ -1125,7 +1128,7 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
                           </span>
                         ) : (
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            <span>{cell.value.toLocaleString()}</span>
+                            <span>{formatNumberEn(cell.value)}</span>
                             {cell.changed && cell.delta !== null && (
                               <span className="inline-flex items-center gap-0.5 rounded-[3px] border border-[var(--accent-discrepancy-border)] bg-[var(--bg-surface)] px-1 py-0.5 text-[10px] font-semibold">
                                 {cell.delta > 0 ? (
@@ -1171,7 +1174,7 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
                         </span>
                       ) : (
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          <span>{cell.value.toLocaleString()}</span>
+                          <span>{formatNumberEn(cell.value)}</span>
                           {cell.changed && cell.delta !== null && (
                             <span className="inline-flex items-center gap-0.5 rounded-[3px] border border-[var(--accent-discrepancy-border)] bg-[var(--bg-surface)] px-1 py-0.5 text-[10px] font-semibold">
                               {cell.delta > 0 ? (

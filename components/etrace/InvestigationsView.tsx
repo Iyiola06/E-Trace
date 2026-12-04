@@ -28,6 +28,7 @@ import { DemoDataLabel, HashChip, SourceClassificationBadge } from './ui';
 import { TermTooltip } from './TermTooltip';
 import { canPerformAction } from '@/lib/auth/permissions';
 import { canRoleAccessDocument } from '@/lib/data/repository';
+import { formatUtcDate, formatUtcShortDateTime } from '@/lib/data/format';
 
 const STATUS_OPTIONS: InvestigationWorkflowStatus[] = [
   'Open',
@@ -480,7 +481,7 @@ export function InvestigationsView() {
                               {selectedInv.caseCode}
                             </span>
                             <span className="text-[11px] text-[var(--text-muted)]">
-                              Opened {new Date(selectedInv.openedAt).toLocaleDateString('en-GB')}
+                              Opened {formatUtcDate(selectedInv.openedAt)}
                             </span>
                           </div>
                           <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">
@@ -807,7 +808,7 @@ export function InvestigationsView() {
                         <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-3.5 space-y-1 text-xs">
                           <p className="font-semibold text-[var(--text-primary)]">
                             Recorded by {selectedInv.auditorSignOff.auditorName} ({selectedInv.auditorSignOff.auditorRole}) ·{' '}
-                            {new Date(selectedInv.auditorSignOff.signedOffAt).toLocaleString('en-GB')}
+                            {formatUtcShortDateTime(selectedInv.auditorSignOff.signedOffAt)}
                           </p>
                           <p className="text-[var(--text-muted)] leading-relaxed">
                             {selectedInv.auditorSignOff.findings}
@@ -874,7 +875,7 @@ export function InvestigationsView() {
                               )}
                             </div>
                             <span className="font-mono-tabular text-[10px] text-[var(--text-muted)] whitespace-nowrap shrink-0">
-                              {new Date(act.timestamp).toLocaleString('en-GB')}
+                              {formatUtcShortDateTime(act.timestamp)}
                             </span>
                           </div>
                         ))}

@@ -40,6 +40,7 @@ import { WelcomeModal } from './WelcomeModal';
 import { RoleRestrictedNotice } from './RoleRestrictedNotice';
 import { canAccessRoute } from '@/lib/auth/permissions';
 import { etraceRepo } from '@/lib/data/repository';
+import { formatUtcShortDate } from '@/lib/data/format';
 import { NotificationCategory, Role } from '@/lib/data/types';
 
 const NAV_ITEMS: Array<{
@@ -115,12 +116,14 @@ export function WorkspaceShell({
     activeElectionId,
     setActiveElectionId,
     snapshot,
+    isHydrated,
     setInspectedUnitId,
     markNotificationRead,
     markAllNotificationsRead,
     practiceMode,
     togglePracticeMode,
   } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -622,10 +625,7 @@ export function WorkspaceShell({
                                     </span>
                                   )}
                                   <span className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
-                                    {new Date(n.timestamp).toLocaleDateString('en-GB', {
-                                      day: '2-digit',
-                                      month: 'short',
-                                    })}
+                                    {formatUtcShortDate(n.createdAt)}
                                   </span>
                                 </div>
                                 <p className="text-xs font-medium text-[var(--text-primary)]">
@@ -686,7 +686,7 @@ export function WorkspaceShell({
           <main className="flex-1 overflow-y-auto flex flex-col">
             <motion.div
               key={pathname}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-1"

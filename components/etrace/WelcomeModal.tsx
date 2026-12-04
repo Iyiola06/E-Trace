@@ -46,6 +46,7 @@ export function WelcomeModal() {
     startTour,
     activeTourId,
   } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   const [selectedLevel, setSelectedLevel] = useState<AcademyExperienceLevel>(
     learnerProgress.experienceLevel || 'Novice'
@@ -73,7 +74,7 @@ export function WelcomeModal() {
         className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
       >
         <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22 }}
           className="w-full max-w-xl rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"

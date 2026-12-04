@@ -557,7 +557,8 @@ function InteractiveLab({
 export function LessonPlayerView({ lessonId }: { lessonId: string }) {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
-  const { learnerProgress, completeLessonStep, startTour } = useETrace();
+  const { learnerProgress, completeLessonStep, startTour, isHydrated } = useETrace();
+  const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   const lesson = getLessonById(lessonId);
   const [stepIndex, setStepIndex] = useState(0);
@@ -675,7 +676,7 @@ export function LessonPlayerView({ lessonId }: { lessonId: string }) {
       {/* Active Step Card */}
       <motion.div
         key={currentStep.id}
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
         className="surface-card rounded-[10px] p-5 sm:p-7 space-y-5"

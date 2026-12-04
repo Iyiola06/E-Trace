@@ -1935,7 +1935,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
           actorName: resolvedActor,
           actorRole: role,
           action: 'Investigation Opened',
-          note: `Opened from ${alert.ruleId} on ${alert.pollingUnitCode ?? alert.affectedStage}.`,
+          note: `Opened from ${alert.ruleId} on ${alert.pollingUnitId ?? alert.affectedStage}.`,
         },
       ],
     };

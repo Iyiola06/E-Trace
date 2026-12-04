@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { useETrace } from './Providers';
 import { DemoDataLabel, StatusBadge } from './ui';
+import { formatNumberEn } from '@/lib/data/format';
 import { VerificationStatus } from '@/lib/data/types';
 
 export function PollingUnitsView() {
@@ -118,10 +119,10 @@ export function PollingUnitsView() {
                       {getWardName(pu.wardId)} · {getLgaName(pu.lgaId)}
                     </td>
                     <td className="py-3 px-3 text-right font-mono-tabular">
-                      {pu.registeredVoters.toLocaleString()}
+                      {formatNumberEn(pu.registeredVoters)}
                     </td>
                     <td className="py-3 px-3 text-right font-mono-tabular">
-                      {pu.accreditedVoters.toLocaleString()}
+                      {formatNumberEn(pu.accreditedVoters)}
                     </td>
                     <td className="py-3 px-3">
                       <StatusBadge status={pu.verificationStatus} />

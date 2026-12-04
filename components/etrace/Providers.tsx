@@ -24,7 +24,8 @@ import {
 import { createSeedSnapshot } from '@/lib/data/seed';
 import { runVerificationEngine } from '@/lib/verification/engine';
 import { scopeSnapshot } from '@/lib/data/scope';
-import { fetchLedger, pushLedger, signOut as signOutRequest, type SessionUser } from '@/lib/data/syncClient';
+import { fetchLedger, pushLedger, uploadEvidenceBlob, signOut as signOutRequest, type SessionUser } from '@/lib/data/syncClient';
+import { enqueueCapture, listCaptures, removeCapture, updateCapture, type QueuedCapture } from '@/lib/data/offlineQueue';
 import { ElectionRuleSet, VerificationAlert } from '@/lib/verification/types';
 import {
   AcademyBadgeId,
@@ -57,9 +58,15 @@ interface AppContextValue {
   createElection: (input: NewElectionInput) => Election;
   allElections: Election[];
   sessionUser: SessionUser | null;
-  syncStatus: 'local' | 'idle' | 'saving' | 'saved' | 'error';
+  syncStatus: 'local' | 'idle' | 'saving' | 'saved' | 'error' | 'offline';
   syncMessage: string | null;
   signOutUser: () => Promise<void>;
+  isOnline: boolean;
+  queuedCaptures: QueuedCapture[];
+  /** Registers evidence. Returns the document if it reached the server now, or null if it was queued for later. */
+  captureEvidence: (input: RegisterEvidenceInput) => Promise<ResultDocument | null>;
+  syncQueueNow: () => Promise<void>;
+  discardQueuedCapture: (id: string) => Promise<void>;
   snapshot: ETraceSnapshot;
   isHydrated: boolean;
   inspectedUnitId: string | null;
@@ -186,6 +193,7 @@ const THEME_STORAGE_KEY = 'etrace_theme_v2';
 const ROLE_STORAGE_KEY = 'etrace_role_v1';
 const REVIEWER_STORAGE_KEY = 'etrace_reviewer_v1';
 const PRACTICE_MODE_KEY = 'etrace_practice_mode_v1';
+const SESSION_USER_KEY = 'etrace_session_user_v1';
 
 const INITIAL_SSR_SNAPSHOT = createSeedSnapshot();
 const INITIAL_LEARNER_PROGRESS: LearnerProgress = {
@@ -214,12 +222,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [inspectedUnitId, setInspectedUnitId] = useState<string | null>(null);
   const [practiceMode, setPracticeModeState] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
-  const [syncStatus, setSyncStatus] = useState<'local' | 'idle' | 'saving' | 'saved' | 'error'>('local');
+  const [syncStatus, setSyncStatus] = useState<'local' | 'idle' | 'saving' | 'saved' | 'error' | 'offline'>('local');
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const versionRef = useRef(0);
   const syncedRef = useRef<ETraceSnapshot | null>(null);
   const savingRef = useRef(false);
   const [syncTick, setSyncTick] = useState(0);
+  const [isOnline, setIsOnline] = useState(true);
+  const [queuedCaptures, setQueuedCaptures] = useState<QueuedCapture[]>([]);
+  const snapshotRef = useRef<ETraceSnapshot>(INITIAL_SSR_SNAPSHOT);
+  const drainLockRef = useRef<Promise<unknown>>(Promise.resolve());
   const [learnerProgress, setLearnerProgress] = useState<LearnerProgress>(
     INITIAL_LEARNER_PROGRESS
   );
@@ -271,6 +283,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         etraceRepo.hydrateRemote(remote.snapshot);
         versionRef.current = remote.version;
         syncedRef.current = remote.snapshot;
+        try {
+          window.localStorage.setItem(SESSION_USER_KEY, JSON.stringify(remote.user));
+        } catch {}
         if (!cancelled) {
           setSessionUser(remote.user);
           setActiveRoleState(remote.user.role);
@@ -278,8 +293,26 @@ export function Providers({ children }: { children: React.ReactNode }) {
           setSyncStatus('idle');
         }
       } else if (remote.status === 'error' && !cancelled) {
-        setSyncStatus('error');
-        setSyncMessage(`Could not reach the server (${remote.message}). Showing your last local copy.`);
+        // Offline start: trust the last known identity and local ledger copy. The server re-checks everything on sync.
+        let cachedUser: SessionUser | null = null;
+        try {
+          const raw = window.localStorage.getItem(SESSION_USER_KEY);
+          cachedUser = raw && window.localStorage.getItem('etrace_ledger_v5') ? (JSON.parse(raw) as SessionUser) : null;
+        } catch {}
+        if (cachedUser) {
+          setSessionUser(cachedUser);
+          setActiveRoleState(cachedUser.role);
+          setActiveReviewerNameState(cachedUser.name);
+          setSyncStatus('offline');
+          setSyncMessage('Working offline from this device’s saved copy. Captures upload automatically when you reconnect.');
+        } else {
+          setSyncStatus('error');
+          setSyncMessage('Could not reach the server. Connect to the internet once to load your workspace.');
+        }
+      } else if (remote.status === 'unauthenticated') {
+        try {
+          window.localStorage.removeItem(SESSION_USER_KEY);
+        } catch {}
       }
       if (!cancelled) {
         const loaded = etraceRepo.getSnapshot();
@@ -512,6 +545,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     [activeRole, activeReviewerName]
   );
 
+  useEffect(() => {
+    snapshotRef.current = snapshot;
+  }, [snapshot]);
+
   /* ---------------- server sync (live ledger only; Practice stays local) ---------------- */
   const adoptRemote = useCallback(async (): Promise<boolean> => {
     const remote = await fetchLedger();
@@ -578,9 +615,201 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id);
   }, [isHydrated, sessionUser, practiceMode, snapshot]);
 
+  /* ---------------- offline capture queue ---------------- */
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const refreshQueue = useCallback(async () => {
+    if (!sessionUser) {
+      setQueuedCaptures([]);
+      return;
+    }
+    setQueuedCaptures(await listCaptures(sessionUser.id));
+  }, [sessionUser]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refreshQueue();
+  }, [refreshQueue]);
+
+  const withDrainLock = useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
+    const run = drainLockRef.current.then(fn, fn);
+    drainLockRef.current = run.catch(() => undefined);
+    return run;
+  }, []);
+
+  type CaptureOutcome =
+    | { kind: 'done'; doc: ResultDocument | null }
+    | { kind: 'retry'; reason: string }
+    | { kind: 'failed'; error: string };
+
+  const waitForCleanLedger = useCallback(async (): Promise<boolean> => {
+    for (let i = 0; i < 40; i++) {
+      if (!savingRef.current && snapshotRef.current === syncedRef.current) return true;
+      await sleep(250);
+    }
+    return false;
+  }, []);
+
+  const adopt = useCallback((remoteSnap: ETraceSnapshot, version: number) => {
+    etraceRepo.hydrateRemote(remoteSnap);
+    versionRef.current = version;
+    syncedRef.current = remoteSnap;
+    snapshotRef.current = remoteSnap;
+    setSnapshot(remoteSnap);
+  }, []);
+
+  /** Replays one capture against the freshest server ledger; retries on version conflicts. */
+  const processCapture = useCallback(
+    async (item: QueuedCapture): Promise<CaptureOutcome> => {
+      if (!sessionUser) return { kind: 'retry', reason: 'Not signed in' };
+      if (practiceMode) return { kind: 'retry', reason: 'Practice mode is on' };
+      if (!(await waitForCleanLedger())) return { kind: 'retry', reason: 'Other changes are still saving' };
+      savingRef.current = true;
+      try {
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const remote = await fetchLedger();
+          if (remote.status === 'unauthenticated') return { kind: 'retry', reason: 'Please sign in again to upload' };
+          if (remote.status !== 'ok') return { kind: 'retry', reason: remote.message };
+          adopt(remote.snapshot, remote.version);
+
+          const hash = item.input.sha256Hash;
+          const up = await uploadEvidenceBlob(hash, item.input.blob);
+          if (!up.ok) {
+            if (up.status === 0 || up.status >= 500 || up.status === 401) return { kind: 'retry', reason: up.error ?? 'Upload interrupted' };
+            return { kind: 'failed', error: up.error ?? 'Upload rejected' };
+          }
+
+          // Idempotent: a previous attempt may have reached the ledger before the queue entry was cleared.
+          const already = remote.snapshot.documents.find(
+            (d) => d.sha256Hash === hash && d.electionId === item.input.electionId && d.slotKey.includes(item.input.category)
+          );
+          if (already && !item.input.duplicateOfDocumentId) return { kind: 'done', doc: already };
+
+          const { snapshot: updated, document } = await etraceRepo.registerEvidenceDocument(
+            item.input,
+            sessionUser.role,
+            item.input.collectorName
+          );
+          const res = await pushLedger(versionRef.current, updated);
+          if (res.ok) {
+            versionRef.current = res.version;
+            syncedRef.current = updated;
+            snapshotRef.current = updated;
+            setSnapshot(updated);
+            setSyncStatus('saved');
+            return { kind: 'done', doc: document };
+          }
+          // Roll the local cache back to the server copy so nothing diverges.
+          etraceRepo.hydrateRemote(remote.snapshot);
+          if (res.status === 409) continue; // someone else saved first: re-read and replay
+          if (res.status === 0 || res.status === 401 || res.status >= 500) return { kind: 'retry', reason: res.error };
+          return { kind: 'failed', error: res.error };
+        }
+        return { kind: 'retry', reason: 'Ledger is busy; will retry shortly' };
+      } finally {
+        savingRef.current = false;
+        setSyncTick((t) => t + 1);
+      }
+    },
+    [sessionUser, practiceMode, waitForCleanLedger, adopt]
+  );
+
+  const settleCapture = useCallback(
+    async (item: QueuedCapture, outcome: CaptureOutcome) => {
+      if (outcome.kind === 'done') {
+        await removeCapture(item.id);
+      } else if (outcome.kind === 'failed') {
+        await updateCapture({ ...item, status: 'failed', attempts: item.attempts + 1, lastError: outcome.error });
+      } else {
+        await updateCapture({ ...item, attempts: item.attempts + 1, lastError: outcome.reason });
+      }
+      await refreshQueue();
+    },
+    [refreshQueue]
+  );
+
+  const drainQueue = useCallback(async () => {
+    if (!sessionUser || practiceMode || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    const items = (await listCaptures(sessionUser.id)).filter((q) => q.status === 'pending');
+    for (const item of items) {
+      const outcome = await withDrainLock(() => processCapture(item));
+      await settleCapture(item, outcome);
+      if (outcome.kind === 'retry') break; // network/auth trouble: stop and try again later
+    }
+  }, [sessionUser, practiceMode, withDrainLock, processCapture, settleCapture]);
+
+  const drainRef = useRef(drainQueue);
+  useEffect(() => {
+    drainRef.current = drainQueue;
+  }, [drainQueue]);
+
+  const captureEvidence = useCallback(
+    async (input: RegisterEvidenceInput): Promise<ResultDocument | null> => {
+      if (!sessionUser || practiceMode) {
+        return registerEvidenceDocument(input);
+      }
+      const item = await enqueueCapture(sessionUser.id, input);
+      await refreshQueue();
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+      const outcome = await withDrainLock(() => processCapture(item));
+      await settleCapture(item, outcome);
+      if (outcome.kind === 'done') return outcome.doc;
+      if (outcome.kind === 'failed') throw new Error(outcome.error);
+      return null;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sessionUser, practiceMode, refreshQueue, withDrainLock, processCapture, settleCapture]
+  );
+
+  const syncQueueNow = useCallback(async () => {
+    await drainRef.current();
+    setSyncTick((t) => t + 1);
+  }, []);
+
+  const discardQueuedCapture = useCallback(
+    async (id: string) => {
+      await removeCapture(id);
+      await refreshQueue();
+    },
+    [refreshQueue]
+  );
+
+  // Connectivity awareness + automatic draining.
+  useEffect(() => {
+    const update = () => {
+      const online = navigator.onLine;
+      setIsOnline(online);
+      if (online) {
+        setSyncMessage((m) => (m && m.includes('offline') ? null : m));
+        setSyncStatus((st) => (st === 'offline' ? 'idle' : st));
+        setSyncTick((t) => t + 1);
+        void drainRef.current();
+      } else if (sessionUser) {
+        setSyncStatus('offline');
+        setSyncMessage('You are offline. Captures are saved on this device and upload automatically when you reconnect.');
+      }
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, [sessionUser]);
+
+  useEffect(() => {
+    if (!isHydrated || !sessionUser) return;
+    void drainRef.current();
+    const id = setInterval(() => void drainRef.current(), 30000);
+    return () => clearInterval(id);
+  }, [isHydrated, sessionUser]);
+
   const signOutUser = useCallback(async () => {
     await signOutRequest();
     window.localStorage.removeItem('etrace_ledger_v5');
+    window.localStorage.removeItem(SESSION_USER_KEY);
     window.location.href = '/login';
   }, []);
 
@@ -953,6 +1182,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
           syncStatus,
           syncMessage,
           signOutUser,
+          isOnline,
+          queuedCaptures,
+          captureEvidence,
+          syncQueueNow,
+          discardQueuedCapture,
           snapshot: scopedSnapshot,
           isHydrated,
           inspectedUnitId,

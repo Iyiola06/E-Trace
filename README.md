@@ -109,3 +109,14 @@ lib/academy/                     # Lessons, missions, glossary, guided tours
 - Add OIDC / MFA identity federation and hardware-backed cryptographic signing keys for Independent Auditor sign-offs.
 - Integrate scheduled synchronization connectors for official election commission portals and accredited civil society observer feeds.
 - Commission an independent third-party security and NDPA 2023 compliance audit prior to general election deployment.
+
+
+## Offline field capture (PWA)
+
+`/capture` is a mobile-first screen for collectors with poor signal. It is installable (manifest + service worker, production builds only).
+
+- **Capture offline:** the photo is compressed if large (>2.5 MB), SHA-256 fingerprinted on the device, and stored in an IndexedDB queue (`etrace-offline`).
+- **Replay, not sync:** when the connection returns (or via *Retry*), each queued capture re-fetches the latest ledger, uploads the blob, skips duplicates (same hash + election + category), registers the evidence and pushes, retrying on version conflicts (409). Local edits are never overwritten by a stale snapshot.
+- **Session:** the last signed-in user is remembered so the app can start with no network; the server still checks the session on every upload.
+- **Service worker** (`public/sw.js`): caches static assets and visited pages; never caches `/api/*`.
+- **Tests:** `npm test` (helpers) and a Playwright offline run (load `/capture`, go offline, capture, reconnect, verify ledger + blob).

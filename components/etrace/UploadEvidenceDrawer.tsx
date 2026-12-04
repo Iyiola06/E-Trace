@@ -114,7 +114,7 @@ export function UploadEvidenceDrawer({
     lgaId?: string;
   };
 }) {
-  const { snapshot, activeElectionId, activeRole, registerEvidenceDocument } = useETrace();
+  const { snapshot, activeElectionId, activeRole, captureEvidence } = useETrace();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [stagedFiles, setStagedFiles] = useState<StagedFileItem[]>([]);
@@ -145,6 +145,9 @@ export function UploadEvidenceDrawer({
 
   const [submitting, setSubmitting] = useState(false);
   const [registeredDocs, setRegisteredDocs] = useState<ResultDocument[]>([]);
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const finished = registeredDocs.length > 0 || queuedCount > 0;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -281,11 +284,15 @@ export function UploadEvidenceDrawer({
     if (!readyToRegister || !selectedLocation) return;
     setSubmitting(true);
     const created: ResultDocument[] = [];
+    let queued = 0;
+    setCaptureError(null);
     const stage = inferStageFromCategory(category);
 
     for (const item of stagedFiles) {
       if (!item.sha256Hash) continue;
-      const doc = await registerEvidenceDocument({
+      let doc: ResultDocument | null = null;
+      try {
+      doc = await captureEvidence({
         electionId,
         stage,
         pollingUnitId: selectedLocation.pollingUnitId,
@@ -306,9 +313,16 @@ export function UploadEvidenceDrawer({
         duplicateOfDocumentId: item.duplicateOf?.id,
         blob: item.file,
       });
-      created.push(doc);
+      } catch (err) {
+        setCaptureError(err instanceof Error ? err.message : 'Upload failed');
+        setSubmitting(false);
+        return;
+      }
+      if (doc) created.push(doc);
+      else queued += 1;
     }
 
+    setQueuedCount(queued);
     setRegisteredDocs(created);
     setSubmitting(false);
   };
@@ -317,6 +331,8 @@ export function UploadEvidenceDrawer({
     setStep(1);
     setStagedFiles([]);
     setRegisteredDocs([]);
+    setQueuedCount(0);
+    setCaptureError(null);
     setNotes('');
     onClose();
   };
@@ -344,8 +360,8 @@ export function UploadEvidenceDrawer({
                 id="upload-drawer-title"
                 className="font-serif-display text-2xl sm:text-3xl text-[var(--text-primary)] mt-0.5"
               >
-                {registeredDocs.length > 0
-                  ? 'Evidence Registered in Vault'
+                {finished
+                  ? registeredDocs.length > 0 ? 'Evidence Registered in Vault' : 'Saved on this device'
                   : presetSlot
                   ? `Append New Version (v${existingSlotDocs.length + 1})`
                   : 'Register Evidence Artifact'}
@@ -363,8 +379,14 @@ export function UploadEvidenceDrawer({
 
           <FingerprintDisclaimerBanner />
 
+          {captureError && (
+            <p role="alert" className="rounded-[8px] border border-[var(--accent-critical-border)] bg-[var(--accent-critical-bg)] p-3 text-sm text-[var(--accent-critical)]">
+              {captureError}
+            </p>
+          )}
+
           {/* Stepper Indicator */}
-          {registeredDocs.length === 0 && (
+          {!finished && (
             <nav aria-label="Upload Steps" className="grid grid-cols-4 gap-2">
               {[
                 { num: 1, label: '1. Select Files' },
@@ -392,8 +414,15 @@ export function UploadEvidenceDrawer({
           )}
 
           {/* Completion Screen */}
-          {registeredDocs.length > 0 ? (
+          {finished ? (
             <div className="space-y-4">
+              {queuedCount > 0 && (
+                <div role="status" className="rounded-[8px] border border-[var(--accent-discrepancy-border)] bg-[var(--accent-discrepancy-bg)] p-4 text-sm text-[var(--accent-discrepancy)]">
+                  {queuedCount} file{queuedCount > 1 ? 's are' : ' is'} saved on this device and will upload automatically as soon as you have a connection. Nothing is lost if you close the app.
+                </div>
+              )}
+              {registeredDocs.length > 0 && (
+              <>
               <div className="rounded-[8px] border border-[var(--accent-verified-border)] bg-[var(--accent-verified-bg)] p-4 flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-[var(--accent-verified)] shrink-0 mt-0.5" />
                 <div className="space-y-1">
@@ -448,6 +477,8 @@ export function UploadEvidenceDrawer({
                   </div>
                 ))}
               </div>
+              </>
+              )}
             </div>
           ) : (
             <>
@@ -924,7 +955,7 @@ export function UploadEvidenceDrawer({
 
         {/* Footer Controls */}
         <div className="border-t border-[var(--border-hairline)] pt-4 flex items-center justify-between gap-3">
-          {registeredDocs.length > 0 ? (
+          {finished ? (
             <button
               type="button"
               onClick={handleResetAndClose}

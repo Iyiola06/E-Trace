@@ -40,6 +40,7 @@ export async function middleware(req: NextRequest) {
 export const config = {
   // Protect the workspace; leave landing page, login, auth endpoints, and static assets public.
   matcher: [
+    '/capture/:path*',
     '/overview/:path*',
     '/elections/:path*',
     '/polling-units/:path*',

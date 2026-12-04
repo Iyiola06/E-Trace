@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/etrace/Providers';
+import { ServiceWorkerRegister } from '@/components/etrace/ServiceWorkerRegister';
 
 const interTight = Inter({
   weight: ['400', '500', '600', '700'],
@@ -35,6 +36,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport = { themeColor: '#008751', width: 'device-width', initialScale: 1 };
+
 export default function RootLayout({
   children,
 }: {
@@ -47,6 +50,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="antialiased selection:bg-[#008751]/20 selection:text-[var(--text-primary)]">
+        <ServiceWorkerRegister />
         <Providers>{children}</Providers>
       </body>
     </html>

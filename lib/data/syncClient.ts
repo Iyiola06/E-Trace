@@ -12,9 +12,16 @@ export type FetchLedgerResult =
   | { status: 'unauthenticated' }
   | { status: 'error'; message: string };
 
+function timeoutSignal(ms: number): AbortSignal {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
 export async function fetchLedger(): Promise<FetchLedgerResult> {
   try {
-    const res = await fetch('/api/ledger', { cache: 'no-store', credentials: 'same-origin' });
+    // Short timeout: on flaky networks we would rather fall back to the local copy than hang.
+    const res = await fetch('/api/ledger', { cache: 'no-store', credentials: 'same-origin', signal: timeoutSignal(10000) });
     if (res.status === 401) return { status: 'unauthenticated' };
     if (!res.ok) return { status: 'error', message: `Server returned ${res.status}` };
     const data = await res.json();
@@ -35,6 +42,7 @@ export async function pushLedger(baseVersion: number, snapshot: ETraceSnapshot):
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ baseVersion, snapshot }),
+      signal: timeoutSignal(30000),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { ok: true, version: data.version };
@@ -45,19 +53,23 @@ export async function pushLedger(baseVersion: number, snapshot: ETraceSnapshot):
 }
 
 /** Upload an evidence file; the server recomputes SHA-256 and stores it write-once. */
-export async function uploadEvidenceBlob(sha256: string, blob: Blob): Promise<{ ok: boolean; error?: string }> {
+export async function uploadEvidenceBlob(
+  sha256: string,
+  blob: Blob
+): Promise<{ ok: boolean; status: number; error?: string }> {
   try {
     const res = await fetch(`/api/blobs/${sha256}`, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': blob.type || 'application/octet-stream' },
       body: blob,
+      signal: timeoutSignal(120000),
     });
-    if (res.ok) return { ok: true };
+    if (res.ok) return { ok: true, status: res.status };
     const data = await res.json().catch(() => ({}));
-    return { ok: false, error: data.error ?? `Upload failed (${res.status})` };
+    return { ok: false, status: res.status, error: data.error ?? `Upload failed (${res.status})` };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Network error' };
+    return { ok: false, status: 0, error: e instanceof Error ? e.message : 'Network error' };
   }
 }
 

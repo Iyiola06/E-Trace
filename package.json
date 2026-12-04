@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "clean": "next clean",
-    "test": "tsx --test lib/verification/engine.test.ts lib/server/ledgerGuard.test.ts",
+    "test": "tsx --test lib/verification/engine.test.ts lib/server/ledgerGuard.test.ts lib/data/capture.test.ts",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs"
   },

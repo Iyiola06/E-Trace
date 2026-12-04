@@ -17,6 +17,7 @@ import {
   GraduationCap,
   History,
   LayoutDashboard,
+  Camera,
   Lock,
   MapPin,
   Menu,
@@ -53,6 +54,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { href: '/overview', label: 'Overview', icon: LayoutDashboard },
   { href: '/elections', label: 'Elections', icon: Vote },
+  { href: '/capture', label: 'Capture', icon: Camera },
   { href: '/polling-units', label: 'Polling Units', icon: MapPin },
   { href: '/evidence-vault', label: 'Evidence Vault', icon: Archive },
   { href: '/verification-queue', label: 'Verification Queue', icon: CheckSquare },

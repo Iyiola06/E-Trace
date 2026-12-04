@@ -8,7 +8,7 @@ E-TRACE is an independent electoral verification and digital forensics platform 
 
 - **Forensic Overview (`/overview`)**: Distinguishes uploaded/processed records from independently verified tallies, charts verification progress and discrepancy types with Recharts, maps 40 polling units across LGAs in an interactive coverage heatmap, and tracks E-TRACE Academy completion.
 - **Evidence Vault (`/evidence-vault`)**: Computes client-side SHA-256 digests via Web Crypto API before registration, detects duplicates by hash, preserves immutable version chains (originals are never overwritten), stores binary blobs in IndexedDB, and provides deep inspection with zoom/pan/rotate and live fingerprint re-verification.
-- **AI-Assisted Document Recognition (`/evidence-vault/[id]/review`, `/verification-queue`)**: Server-side Gemini Vision extraction (`/api/extract-figures`) validated with Zod (plus clearly labelled simulated extraction fallback when no API key is configured), interactive confidence-colored bounding boxes, mandatory double-entry human confirmation, and append-only superseding corrections.
+- **AI-Assisted Document Recognition (`/evidence-vault/[id]/review`, `/verification-queue`)**: Server-side Gemini Vision extraction (`/api/extract`) validated with Zod (plus clearly labelled simulated extraction fallback when no API key is configured), interactive confidence-colored bounding boxes, mandatory double-entry human confirmation, and append-only superseding corrections.
 - **Result History Reconstruction Engine (`/result-history`, `/result-history/[pollingUnitId]`)**: Chronological stage-by-stage timeline (Polling Unit sheet, Electronic upload, Ward collation, LGA collation, State collation, Declaration), variance comparison matrix highlighting earliest discrepancy stages, interactive evidence relationship graph, and documentary custody notes.
 - **Discrepancies & Ruleset Engine (`/discrepancies`)**: Deterministic cross-stage and arithmetic verification rules (`R-01` through `R-08`), configurable thresholds per election, and LGA/Ward status grid.
 - **Investigations (`/investigations`)**: Case lifecycle (`Open`, `In review`, `Awaiting evidence`, `Explained`, `Unexplained`, `Closed`), analyst assignment, neutral-language notes, vault attachments, unresolved questions checklist, activity log, and Independent Auditor sign-off.
@@ -36,7 +36,7 @@ npm run lint      # ESLint validation
 
 See `.env.example`:
 
-- `GEMINI_API_KEY`: Optional server-side key for Gemini Vision figure extraction in `app/api/extract-figures/route.ts`. Never prefixed with `NEXT_PUBLIC_`. When absent, extraction cleanly falls back to simulated extraction mode.
+- `GEMINI_API_KEY`: Optional server-side key for Gemini Vision figure extraction in `app/api/extract/route.ts`. Never prefixed with `NEXT_PUBLIC_`. When absent, extraction cleanly falls back to simulated extraction mode.
 - `APP_URL`: Runtime deployment URL.
 
 ## 4. Folder Structure

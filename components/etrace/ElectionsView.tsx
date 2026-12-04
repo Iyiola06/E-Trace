@@ -1,136 +1,99 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, MapPin, ShieldCheck, Vote } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useETrace } from './Providers';
-import { DemoDataLabel, StatusBadge } from './ui';
+import { NewElectionWizard } from './NewElectionWizard';
 import { formatNumberEn } from '@/lib/data/format';
 
 export function ElectionsView() {
-  const { snapshot, activeElectionId, setActiveElectionId } = useETrace();
+  const { snapshot, allElections, activeElectionId, setActiveElectionId } = useETrace();
+  const router = useRouter();
+  const [wizardOpen, setWizardOpen] = useState(false);
 
+  // `snapshot` is scoped to the active election; derive per-election stats from the full list via ids.
   return (
     <div className="space-y-6">
-      <div className="surface-card rounded-[8px] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-          <DemoDataLabel />
-          <span>Monitored election workspaces and jurisdiction hierarchies</span>
-        </div>
-        <Link
-          href="/governance"
-          className="text-xs font-medium text-[var(--accent-evidence)] hover:underline"
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => setWizardOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-verified)] px-5 py-2.5 text-[14px] font-semibold"
         >
-          Read Independence & Governance Policy
-        </Link>
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          New election
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-5">
-        {snapshot.elections.map((el) => {
-          const state = snapshot.states.find((s) => s.id === el.stateId);
-          const lgas = snapshot.lgas.filter((l) => l.stateId === el.stateId);
-          const units = snapshot.pollingUnits.filter((u) => u.stateId === el.stateId);
-          const verifiedCount = units.filter((u) => u.verificationStatus === 'verified').length;
-          const isSelected = activeElectionId === el.id;
-
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {allElections.map((el) => {
+          const isActive = el.id === activeElectionId;
+          const units = isActive ? snapshot.pollingUnits : [];
+          const verified = units.filter((u) => u.verificationStatus === 'verified').length;
+          const pct = units.length ? Math.round((verified / units.length) * 100) : 0;
           return (
-            <div
+            <button
               key={el.id}
-              className="surface-card rounded-[10px] p-5 sm:p-6 space-y-5"
+              type="button"
+              onClick={() => {
+                setActiveElectionId(el.id);
+                router.push('/overview');
+              }}
+              className="surface-card rounded-[20px] p-6 text-left hover:-translate-y-0.5 transition-transform group"
             >
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--accent-verified-border)] bg-[var(--accent-verified-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-verified)]">
-                      <Vote className="w-3 h-3" aria-hidden="true" />
-                      <span>{el.electionType}</span>
-                    </span>
-                    <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                      {el.electionDate}
-                    </span>
-                    <DemoDataLabel />
-                  </div>
-                  <h2 className="font-serif-display text-2xl sm:text-3xl text-[var(--text-primary)]">
-                    {el.title}
-                  </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {state?.name ?? 'Kora State'} · {state ? formatNumberEn(state.registeredVoters) : '0'} registered voters · {lgas.length} LGAs · {units.length} sampled polling units
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveElectionId(el.id)}
-                    className={`rounded-[6px] px-3.5 py-2 text-xs font-semibold ${
-                      isSelected
-                        ? 'bg-[var(--accent-verified)] text-[#0A0E13]'
-                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {isSelected ? 'Active Election' : 'Select Election'}
-                  </button>
-                  <Link
-                    href="/overview"
-                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-verified)]"
-                  >
-                    <span>Open Dashboard</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {lgas.map((lga) => {
-                  const lgaWards = snapshot.wards.filter((w) => w.lgaId === lga.id);
-                  const lgaUnits = units.filter((u) => u.lgaId === lga.id);
-                  const lgaVerified = lgaUnits.filter((u) => u.verificationStatus === 'verified').length;
-                  return (
-                    <div
-                      key={lga.id}
-                      className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-sm text-[var(--text-primary)]">
-                          {lga.name}
-                        </span>
-                        <span className="font-mono-tabular text-xs text-[var(--accent-evidence)]">
-                          {lga.code}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        {lgaWards.length} Wards · {lgaUnits.length} Sampled Units · {lgaVerified} Verified
-                      </p>
-                      <div className="pt-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                        <MapPin className="w-3 h-3 text-[var(--accent-verified)]" aria-hidden="true" />
-                        <span>{lgaWards.map((w) => w.name).join(', ')}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-hairline)] text-xs text-[var(--text-muted)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[var(--accent-verified)]" aria-hidden="true" />
-                  <span>
-                    {verifiedCount} of {units.length} units verified · {snapshot.discrepancies.length} discrepancy leads logged
-                  </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-[var(--text-muted)]">
+                  {el.electionType} · {new Date(el.electionDate).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </span>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status="verified" />
-                  <Link
-                    href="/polling-units"
-                    className="font-medium text-[var(--accent-evidence)] hover:underline"
-                  >
-                    Browse All 40 Polling Units →
-                  </Link>
-                </div>
+                {isActive && (
+                  <span className="rounded-full bg-[var(--accent-verified-bg)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--accent-verified)]">
+                    Active
+                  </span>
+                )}
               </div>
-            </div>
+              <h2 className="mt-3 text-[22px] font-semibold tracking-tight leading-snug">{el.title}</h2>
+              {isActive && (
+                <>
+                  <div className="mt-5 h-1.5 w-full rounded-full bg-[var(--bg-raised)] overflow-hidden">
+                    <div className="h-full rounded-full bg-[var(--accent-verified)]" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="mt-3 flex items-center justify-between text-[13px] text-[var(--text-muted)]">
+                    <span>
+                      {formatNumberEn(units.length)} polling units · {snapshot.lgas.length} LGAs
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[var(--accent-evidence)] font-medium">
+                      Open <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </>
+              )}
+              {!isActive && (
+                <p className="mt-5 text-[13px] text-[var(--accent-evidence)] font-medium inline-flex items-center gap-1">
+                  Switch to this election <ArrowUpRight className="w-3.5 h-3.5" />
+                </p>
+              )}
+            </button>
           );
         })}
+
+        <button
+          type="button"
+          onClick={() => setWizardOpen(true)}
+          className="rounded-[20px] border-2 border-dashed border-[var(--border-hairline)] p-6 text-left text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-verified)] min-h-[160px] flex flex-col items-center justify-center gap-2"
+        >
+          <span className="w-10 h-10 rounded-full bg-[var(--bg-raised)] flex items-center justify-center">
+            <Plus className="w-5 h-5" />
+          </span>
+          <span className="text-[15px] font-medium">Start a new election</span>
+        </button>
       </div>
+
+      <NewElectionWizard open={wizardOpen} onClose={() => setWizardOpen(false)} />
+      <p className="text-center text-[12px] text-[var(--text-muted)]">
+        <Link href="/governance" className="hover:underline">How independence is protected</Link>
+      </p>
     </div>
   );
 }

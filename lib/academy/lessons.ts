@@ -102,7 +102,7 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
         kind: 'try_it',
         title: 'Try it yourself: Explore a live six-stage chain',
         prompt:
-          'Step through the six stages below for Sabon Gari Market Square (PU KR/01/02/006) to spot exactly which transition introduces a figure change.',
+          'Step through the six stages below for Sabon Gari Market Square (PU 19/01/02/006) to spot exactly which transition introduces a figure change.',
         interactiveKind: 'timeline_delta',
         actionHref: '/result-history/pu-006',
         actionLabel: 'Inspect PU-006 in Result History',
@@ -360,7 +360,7 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
     pathId: 'verification-analyst',
     title: 'Reading a Result History timeline',
     summary:
-      'Walk through the seeded +100 case on PU KR/01/02/006, locate the earliest discrepant record, and interpret "Unexplained difference" fairly.',
+      'Walk through the seeded +100 case on PU 19/01/02/006, locate the earliest discrepant record, and interpret "Unexplained difference" fairly.',
     durationMinutes: 5,
     difficulty: 'Intermediate',
     roles: [
@@ -375,7 +375,7 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
         id: 'rh-1',
         kind: 'concept',
         title: 'Tracing the +100 Sabon Gari case stage by stage',
-        body: 'In Polling Unit KR/01/02/006 (Sabon Gari Market Square), the verified Polling Unit sheet records Candidate A with 320 votes and Candidate B with 180 votes. The Electronic Upload also records 320 and 180. Yet at Ward Collation, Candidate A suddenly appears as 420 (+100) while Candidate B stays 180, and LGA Collation carries 420 forward.',
+        body: 'In Polling Unit 19/01/02/006 (Sabon Gari Market Square), the verified Polling Unit sheet records Candidate A with 320 votes and Candidate B with 180 votes. The Electronic Upload also records 320 and 180. Yet at Ward Collation, Candidate A suddenly appears as 420 (+100) while Candidate B stays 180, and LGA Collation carries 420 forward.',
         keyPoint:
           'Ward Collation is the "Earliest available record containing the discrepancy" because that is the first stage where 320 changes to 420.',
         illustration: 'timeline',
@@ -473,7 +473,7 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
         kind: 'quiz',
         title: 'Check your understanding',
         question:
-          'When opening an investigation on PU KR/02/04/015 (where 548 cast ballots exceed 412 accredited voters), what should your next step be?',
+          'When opening an investigation on PU 19/02/04/015 (where 548 cast ballots exceed 412 accredited voters), what should your next step be?',
         options: [
           {
             id: 'a',

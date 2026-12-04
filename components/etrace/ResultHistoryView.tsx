@@ -859,7 +859,7 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
                           {/* Confirmed Key Figures */}
                           <div className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 space-y-1 font-mono-tabular text-[11px]">
                             <div className="flex items-center justify-between">
-                              <span className="text-[var(--text-muted)]">Cand A (CHP)</span>
+                              <span className="text-[var(--text-muted)]">Cand A (APC)</span>
                               <span
                                 className={`font-semibold ${
                                   isEarliestDiscrepant
@@ -871,7 +871,7 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-[var(--text-muted)]">Cand B (UPA)</span>
+                              <span className="text-[var(--text-muted)]">Cand B (PDP)</span>
                               <span className="text-[var(--text-primary)]">
                                 {candBVal !== null ? formatNumberEn(candBVal) : 'N/A'}
                               </span>

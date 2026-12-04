@@ -378,7 +378,7 @@ export function EvidenceVaultView() {
             type="text"
             value={locationFilter}
             onChange={(e) => setLocationFilter(e.target.value)}
-            placeholder="Location (e.g. Sabon Gari, KR/01)..."
+            placeholder="Location (e.g. Sabon Gari, 19/01)..."
             aria-label="Filter by location"
             className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
           />

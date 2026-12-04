@@ -1,17 +1,9 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, Inter_Tight, JetBrains_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/etrace/Providers';
 
-const instrumentSerif = Instrument_Serif({
-  weight: ['400'],
-  style: ['normal', 'italic'],
-  subsets: ['latin'],
-  variable: '--font-serif',
-  display: 'swap',
-});
-
-const interTight = Inter_Tight({
+const interTight = Inter({
   weight: ['400', '500', '600', '700'],
   subsets: ['latin'],
   variable: '--font-sans',
@@ -51,10 +43,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${instrumentSerif.variable} ${interTight.variable} ${jetbrainsMono.variable}`}
+      className={`${interTight.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="antialiased selection:bg-[#34D3A8]/25 selection:text-[var(--text-primary)]">
+      <body className="antialiased selection:bg-[#008751]/20 selection:text-[var(--text-primary)]">
         <Providers>{children}</Providers>
       </body>
     </html>

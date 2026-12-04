@@ -1,4 +1,5 @@
 import { createSeedSnapshot, VAULT_SEED_TEMPLATES } from './seed';
+import { scopeSnapshot } from './scope';
 import {
   AccessLevel,
   AuditLog,
@@ -29,6 +30,10 @@ import {
   SourceClassification,
   VerificationReport,
   VerificationStatus,
+  LGA,
+  Ward,
+  State,
+  NewElectionInput,
 } from './types';
 import {
   computeAuditEntryHashSync,
@@ -59,7 +64,7 @@ import type {
   LearnerProgress,
 } from '../academy/types';
 
-const STORAGE_KEY = 'etrace_ledger_v4';
+const STORAGE_KEY = 'etrace_ledger_v5';
 const PRACTICE_STORAGE_KEY = 'etrace_practice_ledger_v1';
 const ACADEMY_PROGRESS_KEY = 'etrace_academy_progress_v1';
 
@@ -213,6 +218,12 @@ export interface IETraceRepository {
     role: Role,
     actorName?: string
   ): ETraceSnapshot;
+  createElection(
+    input: NewElectionInput,
+    role: Role,
+    actorName?: string
+  ): { snapshot: ETraceSnapshot; election: Election };
+  setActiveElection(electionId: string): void;
   recordDocumentedCorrection(params: {
     pollingUnitId: string;
     stage: ElectionStage;
@@ -357,6 +368,17 @@ class LocalStorageETraceRepository implements IETraceRepository {
     return this.practiceMode ? PRACTICE_STORAGE_KEY : STORAGE_KEY;
   }
 
+  private activeElectionId: string | null = null;
+
+  setActiveElection(electionId: string): void {
+    this.activeElectionId = electionId;
+  }
+
+  private readScoped(): ETraceSnapshot {
+    const snap = this.readStorage();
+    return this.activeElectionId ? scopeSnapshot(snap, this.activeElectionId) : snap;
+  }
+
   private readStorage(): ETraceSnapshot {
     const activeCache = this.practiceMode ? this.practiceMemoryCache : this.liveMemoryCache;
 
@@ -424,8 +446,8 @@ class LocalStorageETraceRepository implements IETraceRepository {
             ...r,
             targetType: r.targetType || 'election_summary',
             targetId: r.targetId || r.electionId,
-            electionTitle: r.electionTitle || 'Kora State Governorship Election 2026 (Demo)',
-            locationLabel: r.locationLabel || 'Kora State',
+            electionTitle: r.electionTitle || 'Kano State Governorship Election 2026 (Demo)',
+            locationLabel: r.locationLabel || 'Kano State',
             issueDescription: r.issueDescription || r.scopeSummary,
             generatedBy: r.generatedBy || r.authorTeam,
             ruleSetVersion: r.ruleSetVersion || '2026.1',
@@ -562,7 +584,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
   }
 
   getPollingUnits(): PollingUnit[] {
-    return this.readStorage().pollingUnits;
+    return this.readScoped().pollingUnits;
   }
 
   getVisibleDocuments(role: Role): ResultDocument[] {
@@ -593,7 +615,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
   }
 
   getOverviewMetrics(): OverviewMetrics {
-    const snap = this.readStorage();
+    const snap = this.readScoped();
     const supersededIds = new Set(
       snap.claims.map((c) => c.supersedesClaimId).filter((id): id is string => Boolean(id))
     );
@@ -639,7 +661,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
   }
 
   getDashboardChartsData() {
-    const snap = this.readStorage();
+    const snap = this.readScoped();
     const alerts = runVerificationEngine(snap, snap.ruleSets?.[snap.elections[0]?.id ?? 'el-kora-gov-2026']);
 
     // 1. Verification progress by stage
@@ -1637,7 +1659,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
   search(query: string, role: Role = 'Verification Analyst'): SearchResultItem[] {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    const snap = this.readStorage();
+    const snap = this.readScoped();
     const results: SearchResultItem[] = [];
 
     for (const pu of snap.pollingUnits) {
@@ -1724,7 +1746,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
     wardCollationTotal: number;
     variance: number;
   }> {
-    const snap = this.readStorage();
+    const snap = this.readScoped();
     const supersededIds = new Set(
       snap.claims.map((c) => c.supersedesClaimId).filter((id): id is string => Boolean(id))
     );
@@ -1909,7 +1931,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
     const newInvestigation: Investigation = {
       id: `inv-${String(nextNum).padStart(3, '0')}`,
       discrepancyId: matchedDisc.id,
-      caseCode: `CASE-KR-2026-${String(nextNum).padStart(2, '0')}`,
+      caseCode: `CASE-KN-2026-${String(nextNum).padStart(2, '0')}`,
       title: alert.title,
       leadAnalystId: actorId,
       leadAnalystName: resolvedActor,
@@ -1980,6 +2002,91 @@ class LocalStorageETraceRepository implements IETraceRepository {
 
     this.writeStorage(updated);
     return { snapshot: updated, investigation: newInvestigation };
+  }
+
+  createElection(
+    input: NewElectionInput,
+    role: Role,
+    actorName?: string
+  ): { snapshot: ETraceSnapshot; election: Election } {
+    const snap = this.readStorage();
+    const resolvedActor = actorName || role;
+    const uid = Date.now().toString(36);
+    const elId = `el-${uid}`;
+    const stId = `st-${uid}`;
+    const stateCode = input.stateCode;
+    const lgaCount = Math.max(1, Math.min(10, input.lgaCount));
+    const wardsPerLga = Math.max(1, Math.min(10, input.wardsPerLga));
+    const unitsPerWard = Math.max(1, Math.min(10, input.unitsPerWard));
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    const lgas: LGA[] = [];
+    const wards: Ward[] = [];
+    const units: PollingUnit[] = [];
+    let puSeq = 0;
+    for (let l = 1; l <= lgaCount; l++) {
+      const lgaName = input.lgaNames[l - 1]?.trim() || `LGA ${l}`;
+      const lgaId = `${elId}-lga-${l}`;
+      lgas.push({ id: lgaId, stateId: stId, name: lgaName, code: `${stateCode}-${pad(l)}`, wardCount: wardsPerLga });
+      for (let w = 1; w <= wardsPerLga; w++) {
+        const wardId = `${elId}-w-${l}-${w}`;
+        const wardCode = `${stateCode}-${pad(l)}-${pad(w)}`;
+        wards.push({
+          id: wardId, lgaId, stateId: stId,
+          name: `${lgaName} Ward ${w}`, code: wardCode,
+          collationCenter: `${lgaName} Ward ${w} Collation Centre`,
+        });
+        for (let u = 1; u <= unitsPerWard; u++) {
+          puSeq += 1;
+          const registeredVoters = 600 + ((puSeq * 53) % 500);
+          units.push({
+            id: `${elId}-pu-${puSeq}`, wardId, lgaId, stateId: stId,
+            code: `${wardCode.replace(/-/g, '/')}/${String(u).padStart(3, '0')}`,
+            name: `Polling Unit ${String(u).padStart(3, '0')}, ${lgaName} Ward ${w}`,
+            registeredVoters, accreditedVoters: 0, verificationStatus: 'pending',
+          });
+        }
+      }
+    }
+
+    const state: State = {
+      id: stId, name: input.stateName, code: stateCode,
+      capital: input.capital || input.stateName,
+      registeredVoters: units.reduce((a, b) => a + b.registeredVoters, 0),
+    };
+    const election: Election = {
+      id: elId, title: input.title.trim(), cycleYear: new Date(input.electionDate).getFullYear() || 2027,
+      electionType: input.electionType, stateId: stId, electionDate: input.electionDate,
+      status: 'scheduled', isDemoData: false, demoDisclaimer: '',
+    };
+    const newCandidates: Candidate[] = input.candidates.map((c, i) => {
+      const party = snap.parties.find((p) => p.code === c.partyCode);
+      return {
+        id: `${elId}-cand-${i + 1}`, fullName: c.fullName.trim(), partyId: party?.id ?? null,
+        partyCode: c.partyCode, ballotOrder: i + 1, electionId: elId,
+      };
+    });
+
+    const auditEntry = this.buildNextAuditLog(snap, {
+      actorId: this.resolveUserIdByName(snap, resolvedActor, role),
+      actorName: resolvedActor, actorRole: role,
+      action: 'RULESET_UPDATED', targetType: 'system', targetId: elId,
+      detail: `Created election "${election.title}" (${input.electionType}, ${input.stateName}) with ${lgas.length} LGAs, ${wards.length} wards, ${units.length} polling units.`,
+    });
+
+    const updated: ETraceSnapshot = {
+      ...snap,
+      elections: [...snap.elections, election],
+      states: [...snap.states, state],
+      lgas: [...snap.lgas, ...lgas],
+      wards: [...snap.wards, ...wards],
+      pollingUnits: [...snap.pollingUnits, ...units],
+      candidates: [...snap.candidates, ...newCandidates],
+      ruleSets: { ...snap.ruleSets, [elId]: createDefaultRuleSet(elId) },
+      auditLogs: [auditEntry, ...snap.auditLogs],
+    };
+    this.writeStorage(updated);
+    return { snapshot: updated, election };
   }
 
   updateElectionRuleSet(
@@ -2065,7 +2172,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
 
     const newEvent: ResultEvent = {
       id: `evt-${String(snap.resultEvents.length + 1).padStart(2, '0')}`,
-      electionId: doc?.electionId ?? snap.elections[0]?.id ?? 'el-kora-gov-2026',
+      electionId: doc?.electionId ?? this.activeElectionId ?? snap.elections[0]?.id ?? 'el-kora-gov-2026',
       pollingUnitId: params.pollingUnitId,
       stage: params.stage,
       eventType: 'claim_superseded',
@@ -2209,7 +2316,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
     const newInv: Investigation = {
       id: `inv-${String(nextNum).padStart(3, '0')}`,
       discrepancyId: disc.id,
-      caseCode: `CASE-KR-2026-${String(nextNum).padStart(2, '0')}`,
+      caseCode: `CASE-KN-2026-${String(nextNum).padStart(2, '0')}`,
       title: disc.title,
       leadAnalystId: actorId,
       leadAnalystName: resolvedActor,
@@ -2584,7 +2691,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
     const snap = this.readStorage();
     const resolvedActor = params.actorName || params.role;
     const nowIso = new Date().toISOString();
-    const election = snap.elections[0];
+    const election = snap.elections.find((e) => e.id === this.activeElectionId) ?? snap.elections[0];
     const ruleSet = snap.ruleSets?.[election?.id ?? 'el-kora-gov-2026'];
     const ruleSetVersion = ruleSet?.ruleSetVersion ?? '2026.1';
 
@@ -2610,7 +2717,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
     const lga = pollingUnit ? snap.lgas.find((l) => l.id === pollingUnit!.lgaId) : undefined;
     const locationLabel = pollingUnit
       ? `${pollingUnit.code} · ${pollingUnit.name}, ${ward?.name ?? ''}, ${lga?.name ?? ''}`
-      : 'Kora State';
+      : 'Kano State';
 
     const docIdSet = new Set<string>(inv?.attachedDocumentIds || []);
     const relatedDocs = snap.documents.filter(
@@ -2752,7 +2859,7 @@ class LocalStorageETraceRepository implements IETraceRepository {
       targetId: params.targetId,
       pollingUnitId: puId,
       investigationId: inv?.id,
-      electionTitle: `${election?.title ?? 'Kora State Governorship Election 2026'} (Demo)`,
+      electionTitle: `${election?.title ?? 'Kano State Governorship Election 2026'} (Demo)`,
       locationLabel,
       title:
         params.targetType === 'investigation' && inv

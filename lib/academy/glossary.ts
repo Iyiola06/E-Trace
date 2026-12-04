@@ -20,7 +20,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     plainExplanation:
       'Instead of storing one editable number in a spreadsheet, E-TRACE stores every extracted figure as an append-only claim. Each claim records who read it, who confirmed it, and which document box it came from.',
     workedExample:
-      'Claim CLM-0032 records Candidate A = 320 at Polling Unit KR/01/02/006, linked directly to document ETR-2026-000104.',
+      'Claim CLM-0032 records Candidate A = 320 at Polling Unit 19/01/02/006, linked directly to document ETR-2026-000104.',
     relatedLessonId: 'reading-and-reviewing-ai',
   },
   {
@@ -86,7 +86,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     plainExplanation:
       'E-TRACE uses neutral language. Calling something an "Unexplained difference" records the factual observation that numbers changed between stages and that supporting paperwork is currently missing, without accusing anyone.',
     workedExample:
-      'On PU KR/01/02/006, Candidate A reads 320 at Polling Unit and Electronic Upload, then 420 at Ward Collation. With no Form EC40G memo attached, the status is "Unexplained".',
+      'On PU 19/01/02/006, Candidate A reads 320 at Polling Unit and Electronic Upload, then 420 at Ward Collation. With no Form EC40G memo attached, the status is "Unexplained".',
     relatedLessonId: 'reading-result-history',
   },
   {

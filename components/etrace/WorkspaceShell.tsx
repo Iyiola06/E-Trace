@@ -31,7 +31,8 @@ import {
   X,
 } from 'lucide-react';
 import { useETrace } from './Providers';
-import { ETraceLogo, SlimDisclaimerBanner, StatusBadge } from './ui';
+import { ETraceLogo, StatusBadge } from './ui';
+import { NewElectionWizard } from './NewElectionWizard';
 import { ForensicInspectorDrawer } from './ForensicInspectorDrawer';
 import { PracticeBanner } from './PracticeBanner';
 import { TourOverlay } from './TourOverlay';
@@ -116,6 +117,7 @@ export function WorkspaceShell({
     activeElectionId,
     setActiveElectionId,
     snapshot,
+    allElections,
     isHydrated,
     setInspectedUnitId,
     markNotificationRead,
@@ -126,6 +128,7 @@ export function WorkspaceShell({
   const reduceMotion = isHydrated && Boolean(shouldReduceMotion);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -230,18 +233,15 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Persistent Slim Banner */}
-      <SlimDisclaimerBanner />
-
       <div className="flex-1 flex min-h-0">
         {/* Desktop Collapsible Left Sidebar */}
         <aside
           aria-label="Workspace Sidebar"
-          className={`print:hidden hidden lg:flex flex-col shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-[width] duration-200 ${
+          className={`print:hidden hidden lg:flex flex-col shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 backdrop-blur-xl transition-[width] duration-200 ${
             sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
           }`}
         >
-          <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-hairline)]">
+          <div className="h-16 px-4 flex items-center justify-between">
             <Link href="/" title="Return to Public Landing Page" className="overflow-hidden">
               <ETraceLogo compact={sidebarCollapsed} />
             </Link>
@@ -281,11 +281,11 @@ export function WorkspaceShell({
                       ? `${item.label}${isAllowed ? '' : ' (Restricted for active role)'}`
                       : undefined
                   }
-                  className={`flex items-center justify-between gap-2 rounded-[6px] px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-between gap-2 rounded-[6px] px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                      ? 'bg-[var(--accent-verified-bg)] text-[var(--accent-verified)] font-semibold border border-transparent'
                       : isAllowed
-                      ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-raised)]/50 border border-transparent'
+                      ? 'text-[var(--text-primary)]/80 hover:bg-[var(--bg-raised)] border border-transparent'
                       : 'text-[var(--text-muted)]/60 hover:text-[var(--text-muted)] border border-transparent'
                   }`}
                 >
@@ -310,15 +310,10 @@ export function WorkspaceShell({
           </nav>
 
           {!sidebarCollapsed && (
-            <div className="p-3 border-t border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)] space-y-1">
-              <p className="font-medium text-[var(--text-primary)]">{activeRole}</p>
-              <p>Demo Session · Local Ledger</p>
-              <Link
-                href="/governance"
-                className="inline-flex items-center gap-1 text-[var(--accent-evidence)] hover:underline pt-0.5"
-              >
-                <Scale className="w-3 h-3" aria-hidden="true" />
-                <span>Governance &amp; NDPA 2023</span>
+            <div className="p-4 text-[12px] text-[var(--text-muted)] space-y-1.5">
+              <Link href="/governance" className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)]">
+                <Scale className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Independence &amp; privacy</span>
               </Link>
             </div>
           )}
@@ -379,7 +374,7 @@ export function WorkspaceShell({
         {/* Right Main Column */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Workspace Top Bar */}
-          <header className="print:hidden sticky top-0 z-20 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-3">
+          <header className="print:hidden sticky top-0 z-20 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 backdrop-blur-xl px-4 sm:px-8 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-1 min-w-0 max-w-md relative">
               <button
                 type="button"
@@ -403,9 +398,9 @@ export function WorkspaceShell({
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search PU code, doc ID, or SHA-256 (Press /)"
+                  placeholder="Search"
                   aria-label="Global forensic search"
-                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70"
+                  className="w-full rounded-[10px] border border-transparent bg-[var(--bg-raised)] pl-9 pr-3 py-2 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
 
                 {searchFocused && searchQuery.trim().length > 0 && (
@@ -451,34 +446,25 @@ export function WorkspaceShell({
             {/* Right Workspace Controls */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {/* Election Switcher */}
-              <label className="hidden xl:flex items-center gap-1.5">
+              <label className="hidden md:flex items-center">
                 <span className="sr-only">Active Election</span>
                 <select
                   aria-label="Election switcher"
                   value={activeElectionId}
-                  onChange={(e) => setActiveElectionId(e.target.value)}
-                  className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] max-w-[220px] truncate"
+                  onChange={(e) => {
+                    if (e.target.value === '__new__') setWizardOpen(true);
+                    else setActiveElectionId(e.target.value);
+                  }}
+                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--text-primary)] max-w-[240px] truncate"
                 >
-                  {snapshot.elections.map((el) => (
+                  {allElections.map((el) => (
                     <option key={el.id} value={el.id}>
-                      {el.title} (Demo)
+                      {el.title}
                     </option>
                   ))}
+                  <option value="__new__">＋ New election…</option>
                 </select>
               </label>
-
-              {/* Learn Top-Bar Link */}
-              <Link
-                href="/academy"
-                className={`hidden sm:inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  pathname.startsWith('/academy')
-                    ? 'border-[var(--accent-verified)]/50 bg-[var(--accent-verified)]/10 text-[var(--accent-verified)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:bg-[var(--bg-raised)]'
-                }`}
-              >
-                <GraduationCap className="w-3.5 h-3.5 text-[var(--accent-verified)]" aria-hidden="true" />
-                <span>Learn</span>
-              </Link>
 
               {/* Practice Mode Toggle */}
               <button
@@ -493,18 +479,15 @@ export function WorkspaceShell({
                 }`}
               >
                 <FlaskConical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline">
-                  {practiceMode ? 'Practice On' : 'Practice mode'}
+                <span className="hidden xl:inline">
+                  {practiceMode ? 'Practice on' : 'Practice'}
                 </span>
               </button>
 
               {/* Role Switcher (Demo Only) */}
               <label className="hidden md:flex items-center gap-1.5" data-tour="role-switcher">
-                <span className="text-[11px] text-[var(--text-muted)] hidden lg:inline">
-                  Role (Demo):
-                </span>
                 <select
-                  aria-label="Demo role switcher"
+                  aria-label="Role"
                   value={activeRole}
                   onChange={(e) => setActiveRole(e.target.value as Role)}
                   className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
@@ -667,12 +650,12 @@ export function WorkspaceShell({
                 {theme === 'ink' ? (
                   <>
                     <Sun className="w-3.5 h-3.5 text-[var(--accent-discrepancy)]" aria-hidden="true" />
-                    <span className="hidden sm:inline">Paper</span>
+                    <span className="sr-only">Light</span>
                   </>
                 ) : (
                   <>
                     <Moon className="w-3.5 h-3.5 text-[var(--accent-evidence)]" aria-hidden="true" />
-                    <span className="hidden sm:inline">Ink</span>
+                    <span className="sr-only">Dark</span>
                   </>
                 )}
               </button>
@@ -689,21 +672,12 @@ export function WorkspaceShell({
               initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-1"
+              className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 py-8 sm:py-10 space-y-8 flex-1"
             >
-              <div className="print:hidden border-b border-[var(--border-hairline)] pb-4 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h1 className="font-serif-display text-3xl sm:text-4xl text-[var(--text-primary)] tracking-tight">
-                    {title}
-                  </h1>
-                  {subtitle && (
-                    <p className="text-sm text-[var(--text-muted)] mt-1">{subtitle}</p>
-                  )}
-                </div>
-                <div className="text-xs text-[var(--text-muted)] flex items-center gap-2">
-                  <span>Active Role:</span>
-                  <span className="font-medium text-[var(--text-primary)]">{activeRole}</span>
-                </div>
+              <div className="print:hidden pb-2">
+                <h1 className="font-serif-display text-[34px] sm:text-[40px] leading-[1.1] text-[var(--text-primary)]">
+                  {title}
+                </h1>
               </div>
 
               {routeAccess.allowed ? (
@@ -717,53 +691,19 @@ export function WorkspaceShell({
             </motion.div>
 
             {/* Workspace Governance Footer + Dismissible Disclaimer */}
-            <footer className="print:hidden border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 px-4 sm:px-6 py-4 mt-6">
-              <div className="mx-auto max-w-[1280px] space-y-3">
-                {!footerDisclaimerDismissed && (
-                  <div
-                    role="note"
-                    aria-label="Workspace independence disclaimer"
-                    className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 px-3 py-2 flex items-center justify-between gap-3 text-[11px] text-[var(--text-muted)]"
-                  >
-                    <p>
-                      E-TRACE is not an official election-result declaration authority. Demo verification workspace for methodology and traceability review.{' '}
-                      <Link href="/governance" className="text-[var(--accent-evidence)] hover:underline">
-                        Read Governance &amp; Right of Reply
-                      </Link>
-                      .
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setFooterDisclaimerDismissed(true)}
-                      aria-label="Dismiss footer disclaimer"
-                      className="rounded-[4px] p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--text-muted)]">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <Link href="/governance" className="hover:text-[var(--text-primary)]">
-                      Governance &amp; NDPA 2023
-                    </Link>
-                    <Link href="/reports" className="hover:text-[var(--text-primary)]">
-                      Verification Reports
-                    </Link>
-                    <Link href="/academy" className="hover:text-[var(--text-primary)]">
-                      E-TRACE Academy
-                    </Link>
-                  </div>
-                  <p className="font-mono-tabular text-[10px]">
-                    Shortcuts: / search, g+o overview, g+v vault, g+d discrepancies, g+r reports
-                  </p>
-                </div>
-              </div>
+            <footer className="print:hidden px-4 sm:px-8 py-6 mt-4">
+              <p className="mx-auto max-w-[1200px] text-[12px] text-[var(--text-muted)] text-center">
+                Independent verification · findings are investigative leads, not official declarations ·{' '}
+                <Link href="/governance" className="hover:text-[var(--text-primary)] underline-offset-2 hover:underline">
+                  Governance
+                </Link>
+              </p>
             </footer>
           </main>
         </div>
       </div>
+
+      <NewElectionWizard open={wizardOpen} onClose={() => setWizardOpen(false)} />
 
       {/* Global Forensic Unit Inspector Drawer */}
       <ForensicInspectorDrawer />

@@ -51,7 +51,7 @@ const SCENARIO_TIMELINES: Record<'discrepancy' | 'consistent', TimelineStageDemo
     {
       id: 'polling_unit',
       stageLabel: 'Polling Unit',
-      formLabel: 'Form EC8A · PU KR/01/02/006',
+      formLabel: 'Form EC8A · PU 19/01/02/006',
       timestamp: '14 Nov · 16:42 WAT',
       candA: 320,
       candB: 180,
@@ -73,7 +73,7 @@ const SCENARIO_TIMELINES: Record<'discrepancy' | 'consistent', TimelineStageDemo
     {
       id: 'lga',
       stageLabel: 'LGA Collation',
-      formLabel: 'Form EC8C · Kora North LGA',
+      formLabel: 'Form EC8C · Nasarawa LGA',
       timestamp: '15 Nov · 01:55 WAT',
       candA: 420,
       candB: 180,
@@ -84,7 +84,7 @@ const SCENARIO_TIMELINES: Record<'discrepancy' | 'consistent', TimelineStageDemo
     {
       id: 'state',
       stageLabel: 'State Summary',
-      formLabel: 'Form EC8D · Kora State',
+      formLabel: 'Form EC8D · Kano State',
       timestamp: '15 Nov · 09:10 WAT',
       candA: 420,
       candB: 180,
@@ -97,7 +97,7 @@ const SCENARIO_TIMELINES: Record<'discrepancy' | 'consistent', TimelineStageDemo
     {
       id: 'polling_unit',
       stageLabel: 'Polling Unit',
-      formLabel: 'Form EC8A · PU KR/01/01/001',
+      formLabel: 'Form EC8A · PU 19/01/01/001',
       timestamp: '14 Nov · 16:18 WAT',
       candA: 264,
       candB: 198,
@@ -119,7 +119,7 @@ const SCENARIO_TIMELINES: Record<'discrepancy' | 'consistent', TimelineStageDemo
     {
       id: 'lga',
       stageLabel: 'LGA Collation',
-      formLabel: 'Form EC8C · Kora North LGA',
+      formLabel: 'Form EC8C · Nasarawa LGA',
       timestamp: '15 Nov · 01:45 WAT',
       candA: 264,
       candB: 198,
@@ -130,7 +130,7 @@ const SCENARIO_TIMELINES: Record<'discrepancy' | 'consistent', TimelineStageDemo
     {
       id: 'state',
       stageLabel: 'State Summary',
-      formLabel: 'Form EC8D · Kora State',
+      formLabel: 'Form EC8D · Kano State',
       timestamp: '15 Nov · 08:50 WAT',
       candA: 264,
       candB: 198,
@@ -681,7 +681,7 @@ export function LandingPage() {
                 <div className="surface-raised rounded-[6px] p-4 border-t border-[var(--border-hairline)] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[var(--text-primary)]">
-                      Example Append-Only Supersession Record (PU KR/01/01/001)
+                      Example Append-Only Supersession Record (PU 19/01/01/001)
                     </span>
                     <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
                       Immutable Ledger Excerpt
@@ -724,7 +724,7 @@ export function LandingPage() {
                 Election Monitoring
               </p>
               <h2 className="font-serif-display text-3xl sm:text-4xl text-[var(--text-primary)]">
-                Kora State Governorship Election (Demo Cycle)
+                Kano State Governorship Election (Demo Cycle)
               </h2>
             </div>
             <DemoDataLabel />

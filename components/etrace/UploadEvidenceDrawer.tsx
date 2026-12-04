@@ -135,7 +135,7 @@ export function UploadEvidenceDrawer({
   const [category, setCategory] = useState<DocumentCategory>(
     presetSlot?.category || 'Polling unit result sheet'
   );
-  const [sourceOrganization, setSourceOrganization] = useState('Civic Field Network, Kora North');
+  const [sourceOrganization, setSourceOrganization] = useState('Civic Field Network, Nasarawa');
   const [collectorName, setCollectorName] = useState('Ibrahim Musa');
   const [originalCreatedAt, setOriginalCreatedAt] = useState('');
   const [sourceClassification, setSourceClassification] =

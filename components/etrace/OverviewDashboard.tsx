@@ -136,6 +136,7 @@ export function OverviewDashboard() {
     practiceMode,
     togglePracticeMode,
     activeRole,
+    allElections,
   } = useETrace();
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'scenarios' | VerificationStatus>(
@@ -199,83 +200,71 @@ export function OverviewDashboard() {
 
   return (
     <div className="space-y-8">
-      {/* Demo Disclosure + Reset Toolbar */}
-      <div className="surface-card rounded-[8px] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-          <DemoDataLabel />
-          <span aria-hidden="true">·</span>
-          <span>
-            Showing <strong className="text-[var(--text-primary)]">Kora State Governorship Election 2026</strong>{' '}
-            (3 LGAs, 9 Wards, 40 Polling Units, 4 Fictional Parties)
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={resetDemoData}
-          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--border-hairline)]/40 transition-colors"
-        >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Reset Demo Ledger</span>
-        </button>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[15px] text-[var(--text-muted)]">
+          {snapshot.elections[0]?.title}
+          {snapshot.elections[0]?.isDemoData && (
+            <span className="ml-2 rounded-full bg-[var(--accent-discrepancy-bg)] px-2 py-0.5 text-[12px] font-medium text-[var(--accent-discrepancy)]">
+              Demo data
+            </span>
+          )}
+        </p>
+        {snapshot.elections[0]?.isDemoData && (
+          <button
+            type="button"
+            onClick={resetDemoData}
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-evidence)] hover:underline"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            Reset demo
+          </button>
+        )}
       </div>
 
       {/* 8-Tile KPI Ledger Strip (Distinguishing Received vs Processed vs Verified) */}
       <section aria-label="Verification Summary Metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Elections Monitored</span>
             <Vote className="w-4 h-4 text-[var(--accent-evidence)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--text-primary)]">
-            <CountUpNumber value={metrics.electionsCount} />
+          <div className="font-serif-display text-[40px] leading-none text-[var(--text-primary)]">
+            <CountUpNumber value={allElections.length} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            Active cycle: 2026 Demo
-          </p>
         </div>
 
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Polling Units</span>
             <MapPin className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--text-primary)]">
+          <div className="font-serif-display text-[40px] leading-none text-[var(--text-primary)]">
             <CountUpNumber value={metrics.totalPollingUnits} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            3 LGAs · 9 Wards sampled
-          </p>
         </div>
 
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Documents Received</span>
             <Archive className="w-4 h-4 text-[var(--accent-evidence)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--accent-evidence)]">
+          <div className="font-serif-display text-[40px] leading-none text-[var(--accent-evidence)]">
             <CountUpNumber value={metrics.documentsReceived} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            SHA-256 registered in Vault (not yet verified)
-          </p>
         </div>
 
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Documents Processed</span>
             <Cpu className="w-4 h-4 text-[var(--accent-pending)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--text-primary)]">
+          <div className="font-serif-display text-[40px] leading-none text-[var(--text-primary)]">
             <CountUpNumber value={metrics.documentsProcessed} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            AI field extraction run · {metrics.confirmedClaims} confirmed claims
-          </p>
         </div>
 
         <div
-          className="rounded-[8px] p-4 sm:p-5 space-y-1.5 border"
+          className="rounded-[8px] p-5 space-y-3 border"
           style={{
             backgroundColor: 'var(--accent-verified-bg)',
             borderColor: 'var(--accent-verified-border)',
@@ -285,59 +274,47 @@ export function OverviewDashboard() {
             <span>Records Verified</span>
             <CheckCircle2 className="w-4 h-4 text-[var(--accent-verified)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--accent-verified)]">
+          <div className="font-serif-display text-[40px] leading-none text-[var(--accent-verified)]">
             <CountUpNumber value={metrics.recordsVerified} />
           </div>
-          <p className="text-[11px] text-[var(--text-primary)] font-mono-tabular">
-            Double-entry confirmed ({Math.round((metrics.recordsVerified / Math.max(1, metrics.totalPollingUnits)) * 100)}% of units)
-          </p>
         </div>
 
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Unresolved Discrepancies</span>
             <AlertTriangle className="w-4 h-4 text-[var(--accent-discrepancy)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--accent-discrepancy)]">
+          <div className="font-serif-display text-[40px] leading-none text-[var(--accent-discrepancy)]">
             <CountUpNumber value={metrics.unresolvedDiscrepancies} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            {metrics.criticalUnits} critical · {metrics.discrepancyUnits} amber leads
-          </p>
         </div>
 
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Missing Documents</span>
             <FileWarning className="w-4 h-4 text-[var(--accent-critical)]" aria-hidden="true" />
           </div>
-          <div className="font-serif-display text-4xl text-[var(--accent-critical)]">
+          <div className="font-serif-display text-[40px] leading-none text-[var(--accent-critical)]">
             <CountUpNumber value={metrics.missingDocuments} />
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            Unlocated Ward collation chain records
-          </p>
         </div>
 
-        <div className="surface-card rounded-[8px] p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+        <div className="surface-card rounded-[8px] p-5 space-y-3">
+          <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span>Investigations</span>
             <SearchCheck className="w-4 h-4 text-[var(--accent-evidence)]" aria-hidden="true" />
           </div>
           <div className="flex items-baseline gap-2.5">
-            <span className="font-serif-display text-4xl text-[var(--text-primary)]">
+            <span className="font-serif-display text-[40px] leading-none text-[var(--text-primary)]">
               <CountUpNumber value={metrics.investigationsOpen} />
             </span>
-            <span className="text-xs text-[var(--text-muted)]">open</span>
+            <span className="text-[13px] text-[var(--text-muted)]">open</span>
             <span className="text-[var(--border-hairline)]">/</span>
             <span className="font-serif-display text-2xl text-[var(--accent-verified)]">
               <CountUpNumber value={metrics.investigationsCompleted} />
             </span>
-            <span className="text-xs text-[var(--text-muted)]">completed</span>
+            <span className="text-[13px] text-[var(--text-muted)]">completed</span>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-            Total tracked case dossiers: {snapshot.investigations.length}
-          </p>
         </div>
       </section>
 
@@ -361,7 +338,7 @@ export function OverviewDashboard() {
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)]">
-              Build verification confidence with step-by-step lessons, guided screen tours, and isolated Practice missions.
+              Lessons, tours and practice missions
             </p>
           </div>
         </div>
@@ -391,18 +368,14 @@ export function OverviewDashboard() {
 
       {/* 4 Recharts Analytics Visualizations */}
       <section aria-label="Forensic Verification Analytics" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Chart 1: Verification Progress by Stage */}
+        {/* Chart 1: Verification progress */}
         <div className="surface-card rounded-[8px] p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">
-                Verification Progress by Stage
+                Verification progress
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Record status distribution across all six result collation tiers
-              </p>
             </div>
-            <DemoDataLabel />
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -437,11 +410,8 @@ export function OverviewDashboard() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">
-                Discrepancy Distribution by Type & Severity
+                Discrepancies by type
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Deterministic verification leads grouped by anomaly category and severity
-              </p>
             </div>
           </div>
           <div className="h-64 w-full">
@@ -541,7 +511,7 @@ export function OverviewDashboard() {
               Reconstruction Progress by LGA
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Polling unit verification completion across Kora North, Central, and South
+              Polling unit verification completion across Nasarawa, Central, and South
             </p>
           </div>
           <div className="h-64 w-full">
@@ -746,8 +716,8 @@ export function OverviewDashboard() {
           </table>
         </div>
         <p className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-hairline)]">
-          Note: Ward Collation excludes PU KR/03/07/030 (missing Form EC8B) and includes +100
-          flagged variance on Candidate A at PU KR/01/02/006.
+          Note: Ward Collation excludes PU 19/03/07/030 (missing Form EC8B) and includes +100
+          flagged variance on Candidate A at PU 19/01/02/006.
         </p>
       </section>
 

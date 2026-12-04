@@ -119,7 +119,7 @@ export function createDefaultRuleSet(electionId = 'el-kora-gov-2026'): ElectionR
   return {
     ruleSetVersion: '1.0.0',
     electionId,
-    name: 'Kora Standard Electoral Verification Ruleset',
+    name: 'Nigerian Standard Electoral Verification Ruleset',
     updatedAt: '2026-11-14T08:00:00Z',
     maxArithmeticTolerance: 0,
     allowManualAccreditationMargin: 0,

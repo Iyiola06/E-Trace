@@ -221,7 +221,7 @@ function InteractiveLab({
   onStartTour: (id: string) => void;
 }) {
   // live_hash state
-  const [hashInput, setHashInput] = useState('PU KR/01/02/006 | Candidate A = 320 votes');
+  const [hashInput, setHashInput] = useState('PU 19/01/02/006 | Candidate A = 320 votes');
   const [liveHash, setLiveHash] = useState('computing...');
 
   // confidence_triage state
@@ -491,7 +491,7 @@ function InteractiveLab({
               >
                 Entry #3 · {tampered ? 'CHAIN BROKEN' : 'Valid'}
               </p>
-              <p className="text-[var(--text-primary)]">Opened Case KR-01</p>
+              <p className="text-[var(--text-primary)]">Opened Case 19-01</p>
               <p className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
                 prev link mismatch
               </p>

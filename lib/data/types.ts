@@ -135,6 +135,7 @@ export interface Candidate {
   partyCode: string;
   ballotOrder: number;
   runningMate?: string;
+  electionId?: string;
 }
 
 export interface ResultDocument {
@@ -491,4 +492,18 @@ export interface OverviewMetrics {
   activeInvestigations: number;
   investigationsOpen: number;
   investigationsCompleted: number;
+}
+
+export interface NewElectionInput {
+  title: string;
+  electionType: Election['electionType'];
+  electionDate: string;
+  stateName: string;
+  stateCode: string;
+  capital?: string;
+  lgaCount: number;
+  wardsPerLga: number;
+  unitsPerWard: number;
+  lgaNames: string[];
+  candidates: Array<{ fullName: string; partyCode: string }>;
 }

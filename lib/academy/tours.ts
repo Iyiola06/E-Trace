@@ -21,7 +21,7 @@ export const GUIDED_TOURS: TourDefinition[] = [
         route: '/overview',
         selector: '[data-tour="global-search"]',
         title: '2. Search any code, document, or SHA-256 hash',
-        body: 'Type a polling unit name, a unit code like KR/01/02/006, a document ID like ETR-2026-000104, or paste part of a SHA-256 hash to jump straight to its record.',
+        body: 'Type a polling unit name, a unit code like 19/01/02/006, a document ID like ETR-2026-000104, or paste part of a SHA-256 hash to jump straight to its record.',
         placement: 'bottom',
       },
       {
@@ -128,7 +128,7 @@ export const GUIDED_TOURS: TourDefinition[] = [
     id: 'tour-result-history',
     title: 'Reading Result History for the +100 case',
     description:
-      'Trace Sabon Gari Market Square (PU KR/01/02/006) across six stages to pinpoint where Candidate A changed from 320 to 420.',
+      'Trace Sabon Gari Market Square (PU 19/01/02/006) across six stages to pinpoint where Candidate A changed from 320 to 420.',
     durationLabel: '3 min tour',
     steps: [
       {

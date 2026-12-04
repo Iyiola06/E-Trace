@@ -7,6 +7,8 @@ import { etraceRepo, RegisterEvidenceInput } from '@/lib/data/repository';
 import {
   ClaimField,
   ElectionStage,
+  Election,
+  NewElectionInput,
   ETraceSnapshot,
   ExtractedFigure,
   Investigation,
@@ -21,6 +23,7 @@ import {
 } from '@/lib/data/extraction';
 import { createSeedSnapshot } from '@/lib/data/seed';
 import { runVerificationEngine } from '@/lib/verification/engine';
+import { scopeSnapshot } from '@/lib/data/scope';
 import { ElectionRuleSet, VerificationAlert } from '@/lib/verification/types';
 import {
   AcademyBadgeId,
@@ -50,6 +53,8 @@ interface AppContextValue {
   setActiveReviewerName: (name: string) => void;
   activeElectionId: string;
   setActiveElectionId: (id: string) => void;
+  createElection: (input: NewElectionInput) => Election;
+  allElections: Election[];
   snapshot: ETraceSnapshot;
   isHydrated: boolean;
   inspectedUnitId: string | null;
@@ -172,7 +177,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-const THEME_STORAGE_KEY = 'etrace_theme_v1';
+const THEME_STORAGE_KEY = 'etrace_theme_v2';
 const ROLE_STORAGE_KEY = 'etrace_role_v1';
 const REVIEWER_STORAGE_KEY = 'etrace_reviewer_v1';
 const PRACTICE_MODE_KEY = 'etrace_practice_mode_v1';
@@ -195,10 +200,10 @@ const INITIAL_LEARNER_PROGRESS: LearnerProgress = {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [theme, setThemeState] = useState<ThemeMode>('ink');
+  const [theme, setThemeState] = useState<ThemeMode>('paper');
   const [activeRole, setActiveRoleState] = useState<Role>('Verification Analyst');
   const [activeReviewerName, setActiveReviewerNameState] = useState<string>('Tunde Adeyemi');
-  const [activeElectionId, setActiveElectionId] = useState<string>('el-kora-gov-2026');
+  const [activeElectionId, setActiveElectionIdRaw] = useState<string>('el-kora-gov-2026');
   const [snapshot, setSnapshot] = useState<ETraceSnapshot>(INITIAL_SSR_SNAPSHOT);
   const [isHydrated, setIsHydrated] = useState(false);
   const [inspectedUnitId, setInspectedUnitId] = useState<string | null>(null);
@@ -224,7 +229,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     queueMicrotask(async () => {
       if (cancelled) return;
       const savedTheme =
-        (window.localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null) || 'ink';
+        (window.localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null) || 'paper';
       setThemeState(savedTheme);
       applyThemeClass(savedTheme);
 
@@ -245,7 +250,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
       await etraceRepo.ensureSeededBlobs();
       if (!cancelled) {
-        setSnapshot(etraceRepo.getSnapshot());
+        const loaded = etraceRepo.getSnapshot();
+        const savedElection = window.localStorage.getItem('etrace_active_election_v1');
+        const target =
+          savedElection && loaded.elections.some((e) => e.id === savedElection)
+            ? savedElection
+            : loaded.elections[0]?.id ?? 'el-kora-gov-2026';
+        etraceRepo.setActiveElection(target);
+        setActiveElectionIdRaw(target);
+        setSnapshot(loaded);
         setLearnerProgress(etraceRepo.getLearnerProgress(resolvedReviewer));
         setIsHydrated(true);
       }
@@ -461,9 +474,36 @@ export function Providers({ children }: { children: React.ReactNode }) {
     [activeRole, activeReviewerName]
   );
 
-  const verificationAlerts = useMemo(
-    () => runVerificationEngine(snapshot, snapshot.ruleSets?.[activeElectionId]),
+  const scopedSnapshot = useMemo(
+    () => scopeSnapshot(snapshot, activeElectionId),
     [snapshot, activeElectionId]
+  );
+
+  const setActiveElectionId = useCallback((id: string) => {
+    etraceRepo.setActiveElection(id);
+    setActiveElectionIdRaw(id);
+    try {
+      window.localStorage.setItem('etrace_active_election_v1', id);
+    } catch {}
+  }, []);
+
+  const createElection = useCallback(
+    (input: NewElectionInput) => {
+      const { snapshot: updated, election } = etraceRepo.createElection(
+        input,
+        activeRole,
+        activeReviewerName
+      );
+      setSnapshot(updated);
+      setActiveElectionId(election.id);
+      return election;
+    },
+    [activeRole, activeReviewerName, setActiveElectionId]
+  );
+
+  const verificationAlerts = useMemo(
+    () => runVerificationEngine(scopedSnapshot, snapshot.ruleSets?.[activeElectionId]),
+    [scopedSnapshot, snapshot.ruleSets, activeElectionId]
   );
 
   const updateUnitInvestigationStatus = useCallback(
@@ -797,7 +837,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
           setActiveReviewerName,
           activeElectionId,
           setActiveElectionId,
-          snapshot,
+          createElection,
+          allElections: snapshot.elections,
+          snapshot: scopedSnapshot,
           isHydrated,
           inspectedUnitId,
           setInspectedUnitId,

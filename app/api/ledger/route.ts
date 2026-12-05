@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
 import { readLedger, writeLedger } from '@/lib/server/ledgerStore';
+import { log } from '@/lib/server/log';
 import { getEnv } from '@/lib/server/env';
 
 export const runtime = 'nodejs';
@@ -32,6 +33,7 @@ export async function PUT(req: NextRequest) {
     snapshot: body.snapshot,
   });
   if (!result.ok) {
+    log('warn', 'ledger.write_rejected', { userId: user.id, role: user.role, status: result.status, reason: result.error });
     return NextResponse.json({ error: result.error, currentVersion: result.currentVersion }, { status: result.status });
   }
   return NextResponse.json({ version: result.version });

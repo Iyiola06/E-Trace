@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `${user.role} may not run extraction.`, upstreamUnavailable: false }, { status: 403 });
   }
   // AI calls cost money: cap per user.
-  if (!rateLimit(`extract:${user.id}`, 20, 60 * 1000)) {
+  if (!(await rateLimit(`extract:${user.id}`, 20, 60 * 1000))) {
     return NextResponse.json({ error: 'Too many extraction requests. Wait a minute.', upstreamUnavailable: false }, { status: 429 });
   }
   const declared = Number(req.headers.get('content-length') ?? 0);

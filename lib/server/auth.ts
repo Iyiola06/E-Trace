@@ -138,8 +138,7 @@ export async function authenticate(email: string, password: string): Promise<Ses
 
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-/** Simple fixed-window limiter (per-instance). Returns true when the call is allowed. */
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
+function memoryLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const b = buckets.get(key);
   if (!b || b.resetAt < now) {
@@ -148,4 +147,26 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
   }
   b.count += 1;
   return b.count <= limit;
+}
+
+/**
+ * Fixed-window limiter shared by every instance through Postgres (atomic upsert).
+ * Falls back to per-instance memory if the database call fails, so a DB blip never locks users out.
+ * Returns true when the call is allowed.
+ */
+export async function rateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  try {
+    const rows = await query<{ count: number }>(
+      `INSERT INTO rate_limits (key, count, reset_at)
+       VALUES ($1, 1, now() + ($2 || ' milliseconds')::interval)
+       ON CONFLICT (key) DO UPDATE SET
+         count    = CASE WHEN rate_limits.reset_at < now() THEN 1 ELSE rate_limits.count + 1 END,
+         reset_at = CASE WHEN rate_limits.reset_at < now() THEN now() + ($2 || ' milliseconds')::interval ELSE rate_limits.reset_at END
+       RETURNING count`,
+      [key, String(windowMs)]
+    );
+    return rows[0].count <= limit;
+  } catch {
+    return memoryLimit(key, limit, windowMs);
+  }
 }

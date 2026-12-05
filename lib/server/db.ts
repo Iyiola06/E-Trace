@@ -50,6 +50,12 @@ CREATE TABLE IF NOT EXISTS audit_chain (
   recorded_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key      TEXT PRIMARY KEY,
+  count    INTEGER NOT NULL,
+  reset_at TIMESTAMPTZ NOT NULL
+);
+
 -- Write-once evidence blobs, addressed by SHA-256 computed server-side.
 CREATE TABLE IF NOT EXISTS evidence_blobs (
   sha256      TEXT PRIMARY KEY,

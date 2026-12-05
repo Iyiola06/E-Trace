@@ -8,7 +8,7 @@ const Body = z.object({ email: z.string(), name: z.string().max(120).default('')
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
-  if (!rateLimit(`register:${ip}`, 10, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`register:${ip}`, 10, 60 * 60 * 1000))) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));

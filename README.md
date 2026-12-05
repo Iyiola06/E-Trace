@@ -120,3 +120,9 @@ lib/academy/                     # Lessons, missions, glossary, guided tours
 - **Session:** the last signed-in user is remembered so the app can start with no network; the server still checks the session on every upload.
 - **Service worker** (`public/sw.js`): caches static assets and visited pages; never caches `/api/*`.
 - **Tests:** `npm test` (helpers) and a Playwright offline run (load `/capture`, go offline, capture, reconnect, verify ledger + blob).
+
+## Operations
+
+- **Health:** `GET /api/health` returns 200 when the database answers, 503 otherwise. Point your load balancer and uptime monitor at it.
+- **Logs:** one JSON object per line on stdout (`ts`, `level`, `event`, …). Events include `auth.login`, `auth.login_failed`, `auth.rate_limited`, `ledger.write_rejected`, `request.unhandled`. No passwords, emails or file contents are logged. Ship stdout to any log platform; add an error tracker inside `instrumentation.ts`.
+- **Rate limits** are stored in Postgres (`rate_limits` table), so they hold across multiple app instances.

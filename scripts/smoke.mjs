@@ -28,6 +28,9 @@ const analyst = new Client();
 const publicUser = new Client();
 const anon = new Client();
 
+// --- health
+ok('health endpoint reports ok', (await anon.req('/api/health')).status === 200);
+
 // --- auth
 ok('anonymous ledger read is rejected', (await anon.req('/api/ledger')).status === 401);
 ok('weak password rejected', (await anon.json('/api/auth/register', 'POST', { email: `x${tag}@t.com`, name: 'X', password: 'short' })).status === 400);

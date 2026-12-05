@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>E-TRACE User Guide</title></head><body>
+<div class="cover"><h1>E-TRACE</h1><div class="sub">User Guide for every access level</div>
+<div class="verse">“Test everything; hold fast what is good.” — 1 Thessalonians 5:21<br>E-TRACE exists to test claims against evidence. An anomaly is a lead to investigate, never proof of wrongdoing.</div></div>
+
+<h2>1. The idea in one minute</h2>
+<ol><li><b>Collect:</b> a result sheet is photographed or uploaded. The system computes its SHA-256 fingerprint. Change one pixel and the fingerprint changes.</li>
+<li><b>Read:</b> figures are extracted (AI proposes) and <b>two human reviewers confirm</b> them independently.</li>
+<li><b>Compare:</b> results are compared across stages (polling unit, electronic upload, ward, LGA, state, declaration). Differences become <b>discrepancy leads</b>.</li>
+<li><b>Investigate:</b> analysts and auditors document what explains each lead, citing evidence only.</li>
+<li><b>Report:</b> findings are published. Every action is written into an append-only <b>audit log</b> chained by hashes, so history cannot be quietly rewritten.</li></ol>
+
+<h2>2. Who can do what</h2>
+<p>Your role is assigned by a Super Administrator. It is shown by your name at the top of the screen. The server enforces these limits; hiding a button is not the only protection.</p>
+<table><tr><th>Ability</th><th>Super Admin</th><th>Verification Analyst</th><th>Independent Auditor</th><th>Evidence Collector</th><th>Public User</th></tr>
+<tr><td>Upload / capture evidence</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="ok">Yes</td><td class="no">No</td></tr>
+<tr><td>Review extracted figures</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Create elections</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Open / manage investigations</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Auditor sign-off</td><td class="ok">Yes</td><td class="no">No</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Generate reports</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Configure verification rules</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>View audit log</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Export evidence manifest</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td></tr>
+<tr><td>Manage team and roles</td><td class="ok">Yes</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+<tr><td>Most sensitive file level readable</td><td>Confidential</td><td>Restricted</td><td>Confidential</td><td>Restricted</td><td>Public (personal data hidden)</td></tr></table>
+<p>Evidence files carry an access level (Public, Restricted, Confidential). You can open a file only if your level reaches it; otherwise it appears as unavailable. Locked items in the sidebar (padlock) are not available to your role.</p>
+
+<h2 class="pb">3. Everyone: getting started</h2>
+<ul><li><b>Register / sign in:</b> use your email and a password of at least 10 characters. New accounts start as <i>Public User</i>. Ask a Super Administrator for the role you need.</li>
+<li><b>Sign out</b> from your name menu at the top right, especially on shared computers.</li>
+<li><b>Election switcher</b> (top bar) chooses which election you are looking at. Everything on screen follows it.</li>
+<li><b>Search</b> (top bar) finds polling units, documents and cases.</li>
+<li><b>Learn</b> (sidebar) has short lessons and guided tours. <b>Practice mode</b> (flask button, top bar) gives you a private copy of the data to try things safely; nothing you do there is saved to the real system or the real audit log. Switch it off to return.</li>
+<li><b>Saved / Offline indicator</b> (top bar) shows whether your work has reached the server.</li></ul>
+
+<h2>4. Public User (read-only)</h2>
+<p><b>Purpose:</b> let citizens and stakeholders see approved, releasable findings.</p>
+<p><b>You can open:</b> Overview, Elections, Polling Units, Evidence Vault (Public-level files only), Result History, Reports (published), Learn, Settings and Governance. Personal data is redacted.</p>
+<ol><li>Open <b>Overview</b> for the election’s health at a glance.</li>
+<li>Open <b>Polling Units</b>, find a unit, then <b>Result History</b> to see how its figures moved from sheet to declaration. Each stage shows the evidence behind it.</li>
+<li>Open <b>Reports</b> to read published findings.</li></ol>
+<div class="note">If a section shows “Not available for your role”, it is by design. Ask your administrator if you need more access.</div>
+
+<h2>5. Evidence Collector (field and data entry)</h2>
+<p><b>Purpose:</b> bring evidence into the system correctly and quickly.</p>
+<p><b>You cannot open:</b> Verification Queue, Investigations, Audit Log. File access up to Restricted.</p>
+<h3>5.1 In the field, from your phone (works with no signal)</h3>
+<ol><li>While online, sign in once at <code>https://your-domain/capture</code> and choose <b>Add to Home Screen</b>.</li>
+<li>At the polling unit, open the app, choose the <b>Polling unit</b> and the <b>Document</b> type.</li>
+<li>Tap <b>Take photo</b> and photograph the whole sheet, flat, in good light, all figures and signatures visible.</li>
+<li>The green message means it was registered. The amber <b>“Saved on this device”</b> message means there was no signal: it is safe and will upload on its own when you have a connection. Tap <b>Retry</b> to push it sooner.</li>
+<li>Under <b>Waiting to upload</b> you can see what is pending. <b>Do not clear your browser data or uninstall until this list is empty.</b></li></ol>
+<h3>5.2 At a desk</h3>
+<ol><li>Open <b>Evidence Vault</b> and choose the upload button. Choose the polling unit (or ward/LGA), the document category and source, then add files.</li>
+<li>The fingerprint appears for each file. If the same file already exists you are warned, so duplicates are quarantined and not counted twice.</li>
+<li>Complete the details and confirm. Open the new record and use <b>Re-verify fingerprint</b> any time to prove the file is unchanged.</li></ol>
+<p>Collectors can also export an evidence manifest (list of files and fingerprints) for handover.</p>
+
+<h2 class="pb">6. Verification Analyst (reads figures and runs the checks)</h2>
+<p><b>Purpose:</b> turn documents into confirmed numbers and examine differences. Full navigation; file access up to Restricted.</p>
+<h3>6.1 Confirming figures (Verification Queue)</h3>
+<ol><li>Open <b>Verification Queue</b> and choose a document awaiting review.</li>
+<li>The review screen shows the document beside the extracted figures. AI-proposed values are only proposals. Fields marked <b>Needs review</b> have low confidence.</li>
+<li><b>Reviewer 1</b> enters what they read from the sheet, independently. <b>Reviewer 2</b> (a different person) does the same without seeing the first answer.</li>
+<li>When both agree the figures are accepted. If they differ the item is flagged for resolution; never guess, re-read the document.</li></ol>
+<h3>6.2 Discrepancies</h3>
+<ol><li>Open <b>Discrepancies</b>. Each lead states <i>what was detected</i>, <i>why it was flagged</i> (which rule), and <i>what extra evidence is required</i>.</li>
+<li>Filter by category, severity, status or stage. Use the LGA/Ward grid view for a map of where leads cluster.</li>
+<li>Open the compared records to see the exact documents behind each number. Use <b>Open investigation</b> when a lead needs a case.</li></ol>
+<h3>6.3 Investigations, reports, elections</h3>
+<ul><li><b>Investigations:</b> record neutral, evidence-cited notes. Say what documents are missing instead of speculating. Statuses are Open, In review, Awaiting evidence, Explained, Unexplained and Closed.</li>
+<li><b>Reports:</b> generate a report from your findings; it is saved with its own record in the audit log.</li>
+<li><b>Create an election:</b> <b>Elections → New election</b>. Import your polling-unit list by CSV (columns <code>lga, ward, pu_name, pu_code, registered_voters</code>) or use sample structure.</li>
+<li><b>Rules:</b> on the Discrepancies page, the <b>Ruleset</b> button lets you switch individual comparison rules on or off. Every change is logged.</li></ul>
+
+<h2>7. Independent Auditor (oversight)</h2>
+<p><b>Purpose:</b> challenge the work and sign off, independently of those who produced it. File access up to Confidential, but <b>read-only on files</b>: you cannot upload or alter evidence or figures.</p>
+<ol><li>Start at <b>Audit Log</b>. It lists every action with who, what and when. Each entry is linked to the one before by a hash; if any past entry were altered the chain would show as broken.</li>
+<li>Open <b>Discrepancies</b> and <b>Investigations</b>. Read the cited evidence yourself rather than relying on summaries.</li>
+<li>On a case you are satisfied with, use <b>Auditor sign-off</b>. This is deliberately separate from the analyst who did the work.</li>
+<li>Review <b>Reports</b> before publication and publish forensic reports when they stand on evidence.</li>
+<li>Spot-check fingerprints: open a document and run <b>Re-verify fingerprint</b>.</li></ol>
+<div class="note">Independence rule: do not sign off work you performed. The system lets the roles differ so that one person cannot both make and approve a finding.</div>
+
+<h2 class="pb">8. Super Administrator (owner of the system)</h2>
+<p><b>Purpose:</b> set up, staff and protect the system. You can use every module (see the Setup Guide for installation).</p>
+<h3>8.1 Managing your team</h3>
+<ol><li>Ask each person to register on the login page. They start as Public User.</li>
+<li>Open <b>Settings → Team</b>. Change a person’s role from the list, or deactivate an account that should no longer have access.</li>
+<li>You cannot demote or deactivate yourself, so the system always has an administrator. Promote a second administrator for continuity.</li>
+<li>Give people the <i>least</i> role that does their job: collectors collect, analysts verify, auditors oversee, the public reads.</li></ol>
+<h3>8.2 Running an election</h3>
+<ol><li><b>Before:</b> create the election with real geography (CSV import) and candidates; test with Practice mode; install the capture app on collectors’ phones.</li>
+<li><b>During:</b> watch <b>Overview</b> for coverage; check the <b>Verification Queue</b> is not piling up; ensure collectors’ waiting lists are empty by end of day.</li>
+<li><b>After:</b> clear discrepancies, complete investigations, obtain auditor sign-offs, then generate and publish reports.</li></ol>
+<h3>8.3 Oversight habits</h3>
+<ul><li>Review the <b>Audit Log</b> weekly. Unexpected role changes or rejected writes warrant questions.</li>
+<li>Remove access promptly when someone leaves a team.</li>
+<li>Keep database backups and test a restore (see Setup Guide, section 7).</li></ul>
+
+<h2>9. Working rules for everyone</h2>
+<ul><li><b>Evidence first.</b> No finding without a document and its fingerprint.</li>
+<li><b>Never invent a missing document.</b> Record it as missing.</li>
+<li><b>Neutral language.</b> Write “a difference of +100 between the sheet and ward collation”, not “fraud”.</li>
+<li><b>Two readers for every figure.</b> Independence is the protection.</li>
+<li><b>Protect personal data.</b> Do not share exports or screenshots of Restricted or Confidential files outside the team.</li></ul>
+
+<h2>10. Quick answers</h2>
+<table><tr><th>Question</th><th>Answer</th></tr>
+<tr><td>A section is greyed with a padlock.</td><td>Your role does not include it. Ask an administrator.</td></tr>
+<tr><td>My upload shows “Saved on this device”.</td><td>You are offline. It will upload automatically; keep the app and browser data until the waiting list is empty.</td></tr>
+<tr><td>It says my change conflicted.</td><td>Someone saved at the same moment. The newest data was loaded; repeat your change. Collected evidence is never lost this way.</td></tr>
+<tr><td>I cannot open a file.</td><td>Its access level is above your role’s level.</td></tr>
+<tr><td>Can I undo something?</td><td>Records are never silently erased. A mistake is corrected by a new, logged action.</td></tr>
+<tr><td>I want to try things first.</td><td>Use Practice mode.</td></tr></table>
+</body></html>

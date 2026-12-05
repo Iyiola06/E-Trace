@@ -1,0 +1,117 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>E-TRACE Setup Guide</title></head><body>
+<div class="cover"><h1>E-TRACE</h1><div class="sub">System Setup Guide: from zero to a running, secured installation</div>
+<div class="verse">“Let all things be done decently and in order.” — 1 Corinthians 14:40<br>Set the system up in the order below. Each step has a check so you know it stands before you build on it.</div></div>
+
+<h2>1. What you are installing</h2>
+<p>E-TRACE is a web application (Next.js) that stores election evidence, fingerprints every file with SHA-256, compares results across stages, and keeps a tamper-evident audit trail. It needs two things: <b>a Node.js server</b> to run the app and <b>a PostgreSQL database</b> to hold the data.</p>
+<table><tr><th>Part</th><th>Requirement</th></tr>
+<tr><td>Node.js</td><td>Version 20 or newer (22 recommended)</td></tr>
+<tr><td>PostgreSQL</td><td>Version 14 or newer (tested on 16). Any provider works: self-hosted, Supabase, Neon, RDS.</td></tr>
+<tr><td>HTTPS</td><td>Required in production. Session cookies and the offline capture app need it.</td></tr>
+<tr><td>Optional</td><td>A Google Gemini API key for AI figure extraction. Without it, extraction runs in a clearly labelled simulated mode.</td></tr></table>
+
+<h2>2. Quick start on a laptop (about 10 minutes)</h2>
+<ol>
+<li>Install Node.js and PostgreSQL. Create an empty database and a login for it:
+<pre>createdb etrace
+psql -c "CREATE ROLE etrace LOGIN PASSWORD 'choose-a-password'"
+psql -c "GRANT ALL ON DATABASE etrace TO etrace"
+psql etrace -c "GRANT ALL ON SCHEMA public TO etrace"</pre></li>
+<li>Get the code and install dependencies:
+<pre>git clone https://github.com/Iyiola06/E-Trace.git
+cd E-Trace
+npm install</pre></li>
+<li>Create a file named <code>.env.local</code> in the project folder:
+<pre>DATABASE_URL="postgres://etrace:choose-a-password@localhost:5432/etrace"
+SESSION_SECRET="paste-output-of: openssl rand -base64 48"
+ETRACE_DEMO_DATA=true</pre></li>
+<li>Start it:
+<pre>npm run dev</pre>
+Open <code>http://localhost:3000</code>. The database tables are created automatically on first use.</li>
+<li>Click <b>Sign in</b>, then register. <b>The first account ever created becomes the Super Administrator.</b> Register your own account first.</li></ol>
+<div class="note"><b>Check:</b> after signing in you should see the Overview with the demo election. If you see “E-TRACE misconfigured”, a required setting in step 3 is missing or too short.</div>
+
+<h2>3. Settings reference</h2>
+<table><tr><th>Setting</th><th>Required</th><th>What it does</th></tr>
+<tr><td><code>DATABASE_URL</code></td><td>Yes (production)</td><td>PostgreSQL connection string.</td></tr>
+<tr><td><code>SESSION_SECRET</code></td><td>Yes (production)</td><td>At least 32 random characters. Signs login cookies. Changing it signs everyone out. Never share or commit it.</td></tr>
+<tr><td><code>PGSSL</code></td><td>For most hosted databases</td><td>Set <code>true</code> when the database requires TLS.</td></tr>
+<tr><td><code>ETRACE_DEMO_DATA</code></td><td>No</td><td><code>true</code> seeds the demo Kano election on first start. Default is true in development, <b>false in production</b>.</td></tr>
+<tr><td><code>GEMINI_API_KEY</code>, <code>GEMINI_MODEL</code></td><td>No</td><td>Enables AI figure extraction. Server-side only.</td></tr>
+<tr><td><code>DATABASE_ADMIN_URL</code></td><td>No</td><td>Owner login used by <code>npm run db:migrate</code> (section 6).</td></tr>
+<tr><td><code>ETRACE_AUTO_SCHEMA</code></td><td>No</td><td>Set <code>false</code> once you use a restricted database role (section 6).</td></tr></table>
+<div class="warn"><b>In production the app refuses to start</b> if <code>DATABASE_URL</code> or a long enough <code>SESSION_SECRET</code> is missing. This is deliberate: a half-configured election system is worse than one that is down.</div>
+
+<h2 class="pb">4. Deploying to production</h2>
+<h3>4.1 Build and run</h3>
+<pre>npm ci
+npm run build
+npm run start        # listens on port 3000</pre>
+<p>Put a reverse proxy (Nginx, Caddy) or your host’s HTTPS layer in front, forwarding to port 3000. Make sure it passes the <code>X-Forwarded-For</code> header (used for login rate limits).</p>
+<h3>4.2 Production environment</h3>
+<pre>NODE_ENV=production
+DATABASE_URL="postgres://..."
+SESSION_SECRET="(48+ random characters)"
+PGSSL=true            # if your database host requires it
+ETRACE_DEMO_DATA=false</pre>
+<p>With demo data off, the first start shows an empty workspace and the first registered account becomes Super Administrator. <b>Register that account immediately after deploying</b>, before announcing the address to anyone.</p>
+<h3>4.3 Hosting options</h3>
+<ul><li><b>A VPS (e.g. Ubuntu server):</b> run the commands in 4.1 under a process manager such as systemd or pm2 so it restarts on failure.</li>
+<li><b>Platforms such as Render, Railway, Fly.io or Vercel:</b> set the environment variables in the dashboard, use <code>npm run build</code> and <code>npm run start</code>, and attach a managed PostgreSQL. Because evidence files are stored in the database, no separate file storage is needed.</li></ul>
+
+<h3>4.4 Verify the deployment</h3>
+<ul><li><code>https://your-domain/api/health</code> must return <code>{"status":"ok"}</code>. Point your uptime monitor here.</li>
+<li>Sign in, open <b>Settings</b>, and confirm the Team panel is visible (Super Administrator only).</li>
+<li>Optional full check against a <i>fresh, empty</i> database: <code>npm run smoke</code> (needs the server running). It exercises 34 security and integrity checks.</li></ul>
+
+<h2>5. Setting up your first real election</h2>
+<ol><li>Sign in as Super Administrator. Open <b>Elections → New election</b>.</li>
+<li><b>Step 1:</b> choose the type, state, date and title.</li>
+<li><b>Step 2, Coverage:</b> either set sample counts (LGAs, wards, polling units), <b>or import your real polling-unit list</b> by choosing a CSV file with these columns:
+<pre>lga,ward,pu_name,pu_code,registered_voters
+Ikeja,Alausa,Town Hall,LA/01/01/001,1200</pre>
+<code>lga</code>, <code>ward</code> and <code>pu_name</code> are required; the other two are optional. Up to 5,000 polling units per election. Use only data you are licensed to use (for example from INEC).</li>
+<li><b>Step 3:</b> enter at least two candidates and their parties.</li></ol>
+<p>Then invite your team: ask each person to register, and assign their role under <b>Settings → Team</b> (see the User Guide for what each role can do). New accounts start as <i>Public User</i> with no write access until you promote them.</p>
+
+<h2>6. Securing the database (strongly recommended)</h2>
+<p>The audit log and evidence files are protected by database rules that forbid edits and deletes. A database <i>owner</i> can still remove those rules, so run the application with a restricted login that cannot.</p>
+<ol><li>Apply the schema once as the owner:
+<pre>DATABASE_ADMIN_URL="postgres://OWNER:PASSWORD@HOST:5432/etrace" npm run db:migrate</pre></li>
+<li>Create the restricted application login:
+<pre>CREATE ROLE etrace_app LOGIN PASSWORD 'another-strong-password';
+GRANT CONNECT ON DATABASE etrace TO etrace_app;
+GRANT USAGE ON SCHEMA public TO etrace_app;
+GRANT SELECT, INSERT, UPDATE ON users, ledger, rate_limits TO etrace_app;
+GRANT SELECT, INSERT ON audit_chain, evidence_blobs TO etrace_app;</pre></li>
+<li>Run the app with <code>DATABASE_URL</code> set to the <code>etrace_app</code> login and <code>ETRACE_AUTO_SCHEMA=false</code>.</li></ol>
+<div class="note"><b>Check:</b> signing in and registering evidence still work, and <code>DELETE FROM audit_chain</code> as <code>etrace_app</code> returns “permission denied”. This arrangement was tested with the full smoke suite.</div>
+
+<h2 class="pb">7. Backups, updates and monitoring</h2>
+<ul><li><b>Backups:</b> everything (users, ledger, audit chain, evidence files) is in PostgreSQL. Schedule <code>pg_dump</code> daily and test a restore. Keep copies off the server. Evidence files make the database large; plan disk accordingly (25 MB maximum per file).</li>
+<li><b>Updates:</b> pull the new code, run <code>npm ci</code>, <code>npm run build</code>, <code>npm run db:migrate</code> (if you use a restricted role), then restart the app.</li>
+<li><b>Logs:</b> the app writes one JSON line per event to standard output (<code>auth.login</code>, <code>auth.login_failed</code>, <code>auth.rate_limited</code>, <code>ledger.write_rejected</code>, <code>request.unhandled</code>). Collect them with your host’s log tool. Passwords, emails and file contents are never logged. Repeated <code>auth.login_failed</code> or any <code>ledger.write_rejected</code> deserves a human look.</li>
+<li><b>Uptime:</b> monitor <code>/api/health</code>; a 503 means the database cannot be reached.</li></ul>
+
+<h2>8. Offline field capture (phones)</h2>
+<p>Collectors open <code>https://your-domain/capture</code> on their phone and choose <b>Add to Home Screen</b> to install it. The page works with no signal: photos are fingerprinted on the phone and held in a queue, then upload automatically when the connection returns. Notes for your rollout:</p>
+<ul><li>Each collector must sign in <b>once while online</b> before going to the field.</li>
+<li>Photos wait in the phone’s browser storage. Tell collectors <b>never to clear browser data</b> until the waiting list is empty.</li>
+<li>Large photos over 2.5 MB are compressed before fingerprinting; the record notes this.</li></ul>
+
+<h2>9. Known limits (be honest with your stakeholders)</h2>
+<ul><li>AI extraction is untested with a live Gemini key in this build; always confirm figures by human double entry (the system enforces this).</li>
+<li>Evidence blobs are stored in the database. Beyond tens of gigabytes, move them to object storage.</li>
+<li>A legal and domain review of the verification rules is still needed before any public claims.</li>
+<li>Browser and device testing was done in desktop Chromium; test on your real collectors’ phones before election day.</li></ul>
+
+<h2>10. Troubleshooting</h2>
+<table><tr><th>Symptom</th><th>Likely cause and fix</th></tr>
+<tr><td>“E-TRACE misconfigured”</td><td>Missing <code>DATABASE_URL</code> or <code>SESSION_SECRET</code> shorter than 32 characters.</td></tr>
+<tr><td>Everyone suddenly signed out</td><td><code>SESSION_SECRET</code> changed, or sessions expired.</td></tr>
+<tr><td>Cannot connect to database</td><td>Wrong URL, firewall, or hosted database needs <code>PGSSL=true</code>.</td></tr>
+<tr><td>“Too many attempts”</td><td>Login rate limit (8 per 15 minutes per address and email). Wait, or check for an attack in the logs.</td></tr>
+<tr><td>Phone page not installable</td><td>Not on HTTPS, or opened in a private window.</td></tr>
+<tr><td>Changes appear to revert</td><td>Another person saved first (version conflict). The app adopts the newest data; redo the change.</td></tr>
+<tr><td>Permission denied after restricting the role</td><td>A grant from section 6 is missing, or <code>ETRACE_AUTO_SCHEMA</code> is not <code>false</code>.</td></tr></table>
+</body></html>

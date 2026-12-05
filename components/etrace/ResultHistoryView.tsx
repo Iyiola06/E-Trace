@@ -556,9 +556,6 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
           <span className="font-medium">
             An anomaly is an investigative lead, not proof of wrongdoing.
           </span>
-          <span className="text-[var(--text-muted)] hidden md:inline">
-            · Every stage figure traces back to a SHA-256 registered record or explicit gap marker.
-          </span>
         </div>
         <DemoDataLabel />
       </div>
@@ -720,10 +717,10 @@ export function ResultHistoryView({ pollingUnitId }: { pollingUnitId: string }) 
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">
-              Chronological Result Transmission Timeline
+              Timeline
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Six-stage reconstruction from polling unit sheet through electronic transmission, collation tiers, and final declaration
+              From polling unit sheet to final declaration
             </p>
           </div>
           {comparisonAnalysis.earliestDiscrepantStage && (

@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 export default function ResultHistoryIndexPage() {
   return (
     <WorkspaceShell
-      title="Result History Reconstruction"
-      subtitle="Select any polling unit to trace its stage-by-stage evidentiary custody and figure lineage."
+      title="Result History"
+      subtitle="Pick a polling unit to trace its result."
     >
       <ResultHistoryIndexView />
     </WorkspaceShell>

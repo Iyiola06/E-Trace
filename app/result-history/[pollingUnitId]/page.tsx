@@ -10,8 +10,8 @@ export default async function PollingUnitResultHistoryPage({
 
   return (
     <WorkspaceShell
-      title="Result History Reconstruction"
-      subtitle="Chronological stage-by-stage verification timeline, variance matrix, and documentary custody graph."
+      title="Result History"
+      subtitle="How each result changed from polling unit to declaration."
     >
       <ResultHistoryView pollingUnitId={pollingUnitId} />
     </WorkspaceShell>

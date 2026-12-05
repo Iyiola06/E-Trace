@@ -105,7 +105,7 @@ GRANT SELECT, INSERT ON audit_chain TO etrace_app;</pre></li>
 <h3>Reporter safety and privacy</h3>
 <ul><li><b>Anonymous mode is the default.</b> The record shows a per-election pseudonym (Observer-XXXXXX), never the person’s name or account. Photo location and device data are stripped on the phone before fingerprinting.</li>
 <li>Every submission gets a receipt code (ETR-XXXX-XXXX). Anyone can check it at <code>/receipt</code>; it reveals only the date and a coarse status.</li>
-<li>A Super Administrator can permanently delete a file’s bytes (Document → Redact, reason required). The fingerprint and a log entry remain. This needs the <code>UPDATE</code> grant on <code>evidence_blobs</code>.</li>
+<li>A Super Administrator can permanently delete a file’s bytes (Document → “Redact this file”, reason required). The fingerprint and a log entry remain. This needs the <code>UPDATE</code> grant on <code>evidence_blobs</code>.</li>
 <li>Residual risk: the server still links account to submission, visible only to a database operator. Faces inside photos can identify people.</li></ul>
 <h2>9. Known limits (be honest with your stakeholders)</h2>
 <ul><li>AI extraction is untested with a live Gemini key in this build; always confirm figures by human double entry (the system enforces this).</li>

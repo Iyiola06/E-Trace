@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { clientIp } from '@/lib/server/net';
 import { createUser, rateLimit, setSessionCookie, validateCredentials } from '@/lib/server/auth';
 
 export const runtime = 'nodejs';
@@ -7,7 +8,7 @@ export const runtime = 'nodejs';
 const Body = z.object({ email: z.string(), name: z.string().max(120).default(''), password: z.string().max(200) });
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
+  const ip = clientIp(req.headers);
   if (!(await rateLimit(`register:${ip}`, 10, 60 * 60 * 1000))) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
   }

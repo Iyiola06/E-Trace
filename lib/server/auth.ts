@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { Role } from '@/lib/data/types';
 import { getEnv } from './env';
 import { query, withTransaction } from './db';
+import { passwordProblem } from './passwordPolicy';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -101,8 +102,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateCredentials(email: string, password: string): string | null {
   if (!EMAIL_RE.test(email)) return 'Enter a valid email address.';
-  if (password.length < 10) return 'Password must be at least 10 characters.';
-  return null;
+  return passwordProblem(password, email);
 }
 
 /** First account becomes Super Administrator; everyone after starts as Public User. */
@@ -112,7 +112,11 @@ export async function createUser(input: { email: string; name: string; password:
   return withTransaction(async (client) => {
     await client.query('LOCK TABLE users IN EXCLUSIVE MODE');
     const count = await client.query('SELECT COUNT(*)::int AS n FROM users');
-    const role: Role = count.rows[0].n === 0 ? 'Super Administrator' : 'Public User';
+    // If ETRACE_ADMIN_EMAIL is set, only that address may become the first administrator.
+    // This closes the race where a stranger registers first on a fresh public deployment.
+    const bootstrap = process.env.ETRACE_ADMIN_EMAIL?.trim().toLowerCase();
+    const mayBeFirstAdmin = !bootstrap || bootstrap === email;
+    const role: Role = count.rows[0].n === 0 && mayBeFirstAdmin ? 'Super Administrator' : 'Public User';
     const id = randomUUID();
     await client.query(
       'INSERT INTO users (id, email, name, role, password_hash) VALUES ($1,$2,$3,$4,$5)',

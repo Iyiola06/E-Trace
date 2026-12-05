@@ -45,6 +45,9 @@ ok('duplicate email rejected', (await anon.json('/api/auth/register', 'POST', { 
 ok('wrong password rejected', (await anon.json('/api/auth/login', 'POST', { email: `admin${tag}@t.com`, password: 'wrong wrong wrong' })).status === 401);
 ok('forged cookie rejected', (await new Client().req('/api/ledger', { headers: { cookie: 'etrace_session=abc.9999999999.zzz' } })).status === 401);
 
+ok('cross-site write is blocked', (await anon.req('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: JSON.stringify({ email: 'a@b.co', password: 'x' }) })).status === 403);
+ok('common password rejected', (await anon.json('/api/auth/register', 'POST', { email: `c${tag}@t.com`, name: 'C', password: 'Password123' })).status === 400);
+
 // --- role management
 ok('non-admin cannot list users', (await analyst.req('/api/users')).status === 403);
 ok('admin promotes analyst', (await admin.json('/api/users', 'PATCH', { id: anaUser.id, role: 'Verification Analyst' })).status === 200);

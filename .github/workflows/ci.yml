@@ -28,6 +28,10 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
+      - name: Dependency vulnerability scan (production deps; fails on critical, lists the rest)
+        run: |
+          bun audit --prod || true
+          bun audit --prod --audit-level=critical
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

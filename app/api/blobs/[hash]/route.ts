@@ -11,6 +11,25 @@ export const dynamic = 'force-dynamic';
 const HASH_RE = /^[a-f0-9]{64}$/;
 const ALLOWED_MIME = /^(image\/(png|jpeg|webp|gif|svg\+xml)|application\/pdf)$/;
 
+const RANK: Record<string, number> = { Public: 0, Restricted: 1, Confidential: 2 };
+
+/**
+ * A file is readable when any ledger document that references it is at or below the caller's
+ * maximum access level. Files not yet registered in the ledger are readable only by their uploader.
+ */
+async function canReadBlob(user: { id: string; role: keyof typeof ROLE_PERMISSION_SPECS }, hash: string): Promise<boolean> {
+  const max = RANK[ROLE_PERMISSION_SPECS[user.role].maxDocumentAccess] ?? 0;
+  const docs = await query<{ level: string }>(
+    `SELECT d->>'accessLevel' AS level
+       FROM ledger, jsonb_array_elements(doc->'documents') d
+      WHERE d->>'sha256Hash' = $1`,
+    [hash]
+  );
+  if (docs.length > 0) return docs.some((r) => (RANK[r.level] ?? 2) <= max);
+  const own = await query('SELECT 1 FROM evidence_blobs WHERE sha256 = $1 AND uploaded_by = $2', [hash, user.id]);
+  return own.length > 0;
+}
+
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ hash: string }> }) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
@@ -21,6 +40,10 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ hash: stri
     [hash]
   );
   if (!rows[0]) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  if (!(await canReadBlob(user, hash))) {
+    // Same response as a missing file so access levels are not leaked.
+    return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  }
   return new NextResponse(new Uint8Array(rows[0].bytes), {
     headers: {
       'Content-Type': rows[0].mime_type,

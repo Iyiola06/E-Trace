@@ -120,6 +120,29 @@ const dl = await admin.req(`/api/blobs/${hash}`);
 ok('download returns identical bytes', dl.status === 200 && Buffer.from(await dl.arrayBuffer()).equals(bytes));
 ok('anonymous blob read rejected', (await anon.req(`/api/blobs/${hash}`)).status === 401);
 
+// --- blob access levels
+ok('unregistered blob hidden from non-uploaders', (await analyst.req(`/api/blobs/${hash}`)).status === 404);
+const mkBlob = async (label) => {
+  const b = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"><title>${label}${tag}</title></svg>`);
+  const h = createHash('sha256').update(b).digest('hex');
+  await up(admin, h, b);
+  return h;
+};
+const restrictedHash = await mkBlob('r');
+const publicHash = await mkBlob('p');
+const curL = await (await admin.req('/api/ledger')).json();
+const withDocs = structuredClone(curL.snapshot);
+withDocs.documents = [
+  ...withDocs.documents,
+  { ...withDocs.documents[0], id: `doc-smoke-r-${tag}`, sha256Hash: restrictedHash, accessLevel: 'Restricted' },
+  { ...withDocs.documents[0], id: `doc-smoke-p-${tag}`, sha256Hash: publicHash, accessLevel: 'Public' },
+];
+withDocs.auditLogs = appendAudit(withDocs.auditLogs, 'Super Administrator');
+ok('admin registers access-level documents', (await admin.json('/api/ledger', 'PUT', { baseVersion: curL.version, snapshot: withDocs })).status === 200);
+ok('public user blocked from restricted blob', (await publicUser.req(`/api/blobs/${restrictedHash}`)).status === 404);
+ok('public user can read public blob', (await publicUser.req(`/api/blobs/${publicHash}`)).status === 200);
+ok('analyst can read restricted blob', (await analyst.req(`/api/blobs/${restrictedHash}`)).status === 200);
+
 // --- extract endpoint hardening
 ok('extract requires auth', (await anon.json('/api/extract', 'POST', { mimeType: 'image/png', base64Data: 'AAAA' })).status === 401);
 

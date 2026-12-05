@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/etrace/Providers';
+import { AppTranslator } from '@/components/etrace/AppTranslator';
 import { ServiceWorkerRegister } from '@/components/etrace/ServiceWorkerRegister';
 
 const interTight = Inter({
@@ -51,6 +52,7 @@ export default function RootLayout({
     >
       <body className="antialiased selection:bg-[#008751]/20 selection:text-[var(--text-primary)]">
         <ServiceWorkerRegister />
+        <AppTranslator />
         <Providers>{children}</Providers>
       </body>
     </html>

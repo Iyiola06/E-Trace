@@ -40,6 +40,8 @@ import { TourOverlay } from './TourOverlay';
 import { ContextualHelpDrawer } from './ContextualHelpDrawer';
 import { WelcomeModal } from './WelcomeModal';
 import { RoleRestrictedNotice } from './RoleRestrictedNotice';
+import { useCaptureLang } from './useCaptureLang';
+import { LANGS, type Lang } from '@/lib/i18n/capture';
 import { canAccessRoute } from '@/lib/auth/permissions';
 import { etraceRepo } from '@/lib/data/repository';
 import { formatUtcShortDate } from '@/lib/data/format';
@@ -108,6 +110,7 @@ export function WorkspaceShell({
   subtitle?: string;
   children: React.ReactNode;
 }) {
+  const { lang: uiLang, setLang: setUiLang } = useCaptureLang();
   const pathname = usePathname();
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
@@ -453,6 +456,16 @@ export function WorkspaceShell({
 
             {/* Right Workspace Controls */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <select
+                aria-label="Language"
+                value={uiLang}
+                onChange={(e) => setUiLang(e.target.value as Lang)}
+                className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--text-primary)]"
+              >
+                {LANGS.map((l) => (
+                  <option key={l.code} value={l.code}>{l.label}</option>
+                ))}
+              </select>
               {/* Election Switcher */}
               <label className="hidden md:flex items-center">
                 <span className="sr-only">Active Election</span>

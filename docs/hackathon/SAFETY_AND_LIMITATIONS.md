@@ -28,7 +28,7 @@
 - Prototype evaluated only on **synthetic** results and fictional demo data; no real election data was used.
 - AI figure extraction (Gemini) has **not** been tested with a live key in this build, and has no measured accuracy. It is optional and always human-confirmed.
 - Synthetic-data detection scores are high because the dataset is simplistic (see METHODOLOGY_AND_EVIDENCE.md); they do not predict real-world performance.
-- Hausa, Yoruba, Igbo and Pidgin strings are machine-assisted drafts, **not reviewed by native speakers**.
+- Hausa, Yoruba, Igbo and Pidgin strings are machine-assisted drafts, **not reviewed by native speakers**. The capture and receipt pages are fully translated; the rest of the app translates navigation, headings, labels, buttons and statuses (about 220 phrases). Long explanatory paragraphs, lesson content and reports remain in English.
 - Tested in desktop Chromium; not yet tested on real low-end Android phones or poor networks.
 - Photos can still identify people by their content; the app cannot blur faces.
 - The offline queue lives in browser storage: clearing site data loses unsent photos; it is not encrypted at rest.

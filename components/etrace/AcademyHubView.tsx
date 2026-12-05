@@ -147,7 +147,7 @@ export function AcademyHubView() {
               Welcome, {activeReviewerName}
             </h2>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Short, plain-English lessons designed to build real confidence. Every finding needs verifiable evidence, AI proposes while humans confirm, and missing documents are never invented.
+              Short lessons. Evidence first, humans confirm.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono-tabular text-[var(--text-primary)]">
               <span>

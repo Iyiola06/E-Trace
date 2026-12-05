@@ -613,34 +613,24 @@ export function DiscrepanciesView() {
                     </div>
                   </div>
 
-                  {/* Structured Explanation Columns */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                    <div className="surface-raised rounded-[6px] p-3.5 space-y-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        What Was Detected
-                      </p>
-                      <p className="text-[var(--text-primary)] leading-relaxed">
-                        {alert.whatDetected}
-                      </p>
-                    </div>
-
-                    <div className="surface-raised rounded-[6px] p-3.5 space-y-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Why Flagged (Rule v{alert.ruleSetVersion})
-                      </p>
-                      <p className="text-[var(--text-primary)] leading-relaxed">
-                        {alert.whyFlagged}
-                      </p>
-                    </div>
-
-                    <div className="surface-raised rounded-[6px] p-3.5 space-y-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Required Additional Evidence
-                      </p>
-                      <p className="text-[var(--text-primary)] leading-relaxed">
-                        {alert.requiredEvidence}
-                      </p>
-                    </div>
+                  {/* Summary first; rule and evidence detail on demand */}
+                  <div className="space-y-2">
+                    <p className="text-sm text-[var(--text-primary)] leading-relaxed">{alert.whatDetected}</p>
+                    <details className="group text-xs">
+                      <summary className="cursor-pointer list-none text-[var(--accent-evidence)] font-medium">
+                        Why flagged and evidence needed
+                      </summary>
+                      <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="surface-raised rounded-[6px] p-3.5 space-y-1">
+                          <p className="text-[11px] font-semibold text-[var(--text-muted)]">Rule v{alert.ruleSetVersion}</p>
+                          <p className="text-[var(--text-primary)] leading-relaxed">{alert.whyFlagged}</p>
+                        </div>
+                        <div className="surface-raised rounded-[6px] p-3.5 space-y-1">
+                          <p className="text-[11px] font-semibold text-[var(--text-muted)]">Evidence needed</p>
+                          <p className="text-[var(--text-primary)] leading-relaxed">{alert.requiredEvidence}</p>
+                        </div>
+                      </div>
+                    </details>
                   </div>
 
                   {/* Compared Records & Action Footer */}

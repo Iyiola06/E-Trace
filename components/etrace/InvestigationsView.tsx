@@ -240,7 +240,7 @@ export function InvestigationsView() {
         <div className="flex items-start sm:items-center gap-2.5 text-xs text-[var(--text-primary)]">
           <Scale className="w-4 h-4 shrink-0 text-[var(--accent-evidence)] mt-0.5 sm:mt-0" aria-hidden="true" />
           <span className="font-medium">
-            An anomaly is an investigative lead, not proof of wrongdoing. Record only evidence-cited findings and missing documentation neutrally.
+            An anomaly is an investigative lead, not proof of wrongdoing.
           </span>
         </div>
         <DemoDataLabel />

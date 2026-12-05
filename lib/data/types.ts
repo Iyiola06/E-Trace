@@ -505,5 +505,7 @@ export interface NewElectionInput {
   wardsPerLga: number;
   unitsPerWard: number;
   lgaNames: string[];
+  /** Imported real geography; when present it replaces the generated lgaCount/wards/units structure. */
+  geography?: Array<{ lga: string; ward: string; puName: string; puCode?: string; registeredVoters?: number }>;
   candidates: Array<{ fullName: string; partyCode: string }>;
 }

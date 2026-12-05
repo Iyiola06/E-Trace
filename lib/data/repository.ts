@@ -2042,6 +2042,42 @@ class LocalStorageETraceRepository implements IETraceRepository {
     const wards: Ward[] = [];
     const units: PollingUnit[] = [];
     let puSeq = 0;
+    if (input.geography && input.geography.length > 0) {
+      const lgaIds = new Map<string, string>();
+      const wardIds = new Map<string, { id: string; code: string; n: number }>();
+      const wardsInLga = new Map<string, number>();
+      for (const row of input.geography.slice(0, 5000)) {
+        let lgaId = lgaIds.get(row.lga);
+        if (!lgaId) {
+          lgaId = `${elId}-lga-${lgaIds.size + 1}`;
+          lgaIds.set(row.lga, lgaId);
+          lgas.push({ id: lgaId, stateId: stId, name: row.lga, code: `${stateCode}-${pad(lgaIds.size)}`, wardCount: 0 });
+        }
+        const wKey = `${row.lga}\u0000${row.ward}`;
+        let ward = wardIds.get(wKey);
+        if (!ward) {
+          const wn = (wardsInLga.get(lgaId) ?? 0) + 1;
+          wardsInLga.set(lgaId, wn);
+          const lgaNo = pad(lgaIds.size === 0 ? 1 : [...lgaIds.keys()].indexOf(row.lga) + 1);
+          ward = { id: `${elId}-w-${wardIds.size + 1}`, code: `${stateCode}-${lgaNo}-${pad(wn)}`, n: 0 };
+          wardIds.set(wKey, ward);
+          wards.push({
+            id: ward.id, lgaId, stateId: stId, name: row.ward, code: ward.code,
+            collationCenter: `${row.ward} Collation Centre`,
+          });
+          const l = lgas.find((x) => x.id === lgaId);
+          if (l) l.wardCount += 1;
+        }
+        ward.n += 1;
+        puSeq += 1;
+        units.push({
+          id: `${elId}-pu-${puSeq}`, wardId: ward.id, lgaId, stateId: stId,
+          code: row.puCode || `${ward.code.replace(/-/g, '/')}/${String(ward.n).padStart(3, '0')}`,
+          name: row.puName,
+          registeredVoters: row.registeredVoters ?? 0, accreditedVoters: 0, verificationStatus: 'pending',
+        });
+      }
+    } else
     for (let l = 1; l <= lgaCount; l++) {
       const lgaName = input.lgaNames[l - 1]?.trim() || `LGA ${l}`;
       const lgaId = `${elId}-lga-${l}`;

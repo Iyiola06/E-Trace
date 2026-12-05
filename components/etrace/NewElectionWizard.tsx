@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Check, ChevronLeft, Minus, Plus, X } from 'lucide-react';
 import { useETrace } from './Providers';
 import { NIGERIAN_STATES } from '@/lib/data/nigeria';
+import { parseGeographyCsv, type GeoRow } from '@/lib/data/geographyImport';
 import type { Election } from '@/lib/data/types';
 
 const TYPES: Election['electionType'][] = ['Governorship', 'Presidential', 'Legislative'];
@@ -60,6 +61,8 @@ export function NewElectionWizard({ open, onClose }: { open: boolean; onClose: (
   const [wardsPerLga, setWardsPerLga] = useState(3);
   const [unitsPerWard, setUnitsPerWard] = useState(3);
   const [lgaNames, setLgaNames] = useState<string[]>([]);
+  const [geo, setGeo] = useState<{ name: string; rows: GeoRow[] } | null>(null);
+  const [geoErrors, setGeoErrors] = useState<string[]>([]);
   const [candidates, setCandidates] = useState<Array<{ fullName: string; partyCode: string }>>([
     { fullName: '', partyCode: 'APC' },
     { fullName: '', partyCode: 'PDP' },
@@ -73,8 +76,11 @@ export function NewElectionWizard({ open, onClose }: { open: boolean; onClose: (
       : `${state.name} State ${type} Election ${year}`.replace('Federal Capital Territory State', 'FCT');
   const title = titleEdited ?? suggestedTitle;
 
-  const totalWards = lgaCount * wardsPerLga;
-  const totalUnits = totalWards * unitsPerWard;
+  const geoWards = geo ? new Set(geo.rows.map((r) => `${r.lga}|${r.ward}`)).size : 0;
+  const geoLgas = geo ? new Set(geo.rows.map((r) => r.lga)).size : 0;
+  const totalWards = geo ? geoWards : lgaCount * wardsPerLga;
+  const totalUnits = geo ? geo.rows.length : totalWards * unitsPerWard;
+  const shownLgas = geo ? geoLgas : lgaCount;
   const parties = useMemo(() => snapshot.parties, [snapshot.parties]);
   const validCandidates = candidates.filter((c) => c.fullName.trim().length > 1);
   const canNext = step === 0 ? title.trim().length > 3 && !!date : step === 1 ? true : validCandidates.length >= 2;
@@ -85,6 +91,17 @@ export function NewElectionWizard({ open, onClose }: { open: boolean; onClose: (
     setStep(0);
     setTitleEdited(null);
     setLgaNames([]);
+    setGeo(null);
+    setGeoErrors([]);
+  };
+
+  const onGeoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const parsed = parseGeographyCsv(await f.text());
+    setGeoErrors(parsed.errors.slice(0, 5));
+    setGeo(parsed.rows.length > 0 ? { name: f.name, rows: parsed.rows } : null);
   };
 
   const submit = () => {
@@ -99,6 +116,7 @@ export function NewElectionWizard({ open, onClose }: { open: boolean; onClose: (
       wardsPerLga,
       unitsPerWard,
       lgaNames: Array.from({ length: lgaCount }, (_, i) => lgaNames[i] ?? ''),
+      geography: geo?.rows,
       candidates: validCandidates,
     });
     reset();
@@ -147,7 +165,7 @@ export function NewElectionWizard({ open, onClose }: { open: boolean; onClose: (
               ? 'What are you monitoring?'
               : step === 2
               ? 'Add at least two candidates from the ballot.'
-              : `${lgaCount} LGAs · ${totalWards} wards · ${totalUnits} polling units`}
+              : `${shownLgas} LGAs · ${totalWards} wards · ${totalUnits} polling units`}
           </p>
 
           {step === 0 && (
@@ -191,7 +209,27 @@ export function NewElectionWizard({ open, onClose }: { open: boolean; onClose: (
 
           {step === 1 && (
             <div className="mt-3">
-              <div className="divide-y divide-[var(--border-hairline)]">
+              <div className="rounded-xl bg-[var(--bg-raised)] p-3.5">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="text-[15px]">
+                    {geo ? `${geo.name} · ${geo.rows.length} units` : 'Import real polling units (CSV)'}
+                  </span>
+                  <span className="text-[15px] text-[var(--accent-evidence)]">{geo ? 'Replace' : 'Choose file'}</span>
+                  <input type="file" accept=".csv,text/csv" hidden data-testid="geo-input" onChange={onGeoFile} />
+                </label>
+                {geo && (
+                  <button type="button" onClick={() => { setGeo(null); setGeoErrors([]); }} className="mt-1 text-[13px] text-[var(--text-muted)]">
+                    Remove and use sample structure
+                  </button>
+                )}
+                {geoErrors.length > 0 && (
+                  <ul role="alert" className="mt-2 text-[13px] text-red-700 space-y-0.5">
+                    {geoErrors.map((m) => <li key={m}>{m}</li>)}
+                  </ul>
+                )}
+                <p className="mt-1 text-[12px] text-[var(--text-muted)]">Columns: lga, ward, pu_name, pu_code, registered_voters</p>
+              </div>
+              <div className={`divide-y divide-[var(--border-hairline)] ${geo ? 'hidden' : ''}`}>
                 <Stepper label="Local governments" value={lgaCount} onChange={setLgaCount} />
                 <Stepper label="Wards per LGA" value={wardsPerLga} onChange={setWardsPerLga} />
                 <Stepper label="Polling units per ward" value={unitsPerWard} onChange={setUnitsPerWard} />

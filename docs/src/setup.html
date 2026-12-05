@@ -39,6 +39,7 @@ Open <code>http://localhost:3000</code>. The database tables are created automat
 <tr><td><code>ETRACE_DEMO_DATA</code></td><td>No</td><td><code>true</code> seeds the demo Kano election on first start. Default is true in development, <b>false in production</b>.</td></tr>
 <tr><td><code>GEMINI_API_KEY</code>, <code>GEMINI_MODEL</code></td><td>No</td><td>Enables AI figure extraction. Server-side only.</td></tr>
 <tr><td><code>DATABASE_ADMIN_URL</code></td><td>No</td><td>Owner login used by <code>npm run db:migrate</code> (section 6).</td></tr>
+<tr><td><code>ETRACE_ADMIN_EMAIL</code></td><td>Recommended</td><td>Only this email can become the first Super Administrator. If unset, the first person to register wins: register immediately after deploying.</td></tr>
 <tr><td><code>ETRACE_AUTO_SCHEMA</code></td><td>No</td><td>Set <code>false</code> once you use a restricted database role (section 6).</td></tr></table>
 <div class="warn"><b>In production the app refuses to start</b> if <code>DATABASE_URL</code> or a long enough <code>SESSION_SECRET</code> is missing. This is deliberate: a half-configured election system is worse than one that is down.</div>
 
@@ -82,11 +83,12 @@ Ikeja,Alausa,Town Hall,LA/01/01/001,1200</pre>
 <pre>CREATE ROLE etrace_app LOGIN PASSWORD 'another-strong-password';
 GRANT CONNECT ON DATABASE etrace TO etrace_app;
 GRANT USAGE ON SCHEMA public TO etrace_app;
-GRANT SELECT, INSERT, UPDATE ON users, ledger, rate_limits TO etrace_app;
-GRANT SELECT, INSERT ON audit_chain, evidence_blobs TO etrace_app;</pre></li>
+GRANT SELECT, INSERT, UPDATE ON users, ledger, rate_limits, evidence_blobs TO etrace_app;
+GRANT SELECT, INSERT ON audit_chain TO etrace_app;</pre></li>
 <li>Run the app with <code>DATABASE_URL</code> set to the <code>etrace_app</code> login and <code>ETRACE_AUTO_SCHEMA=false</code>.</li></ol>
 <div class="note"><b>Check:</b> signing in and registering evidence still work, and <code>DELETE FROM audit_chain</code> as <code>etrace_app</code> returns “permission denied”. This arrangement was tested with the full smoke suite.</div>
 
+<div class="note"><b>Using Supabase?</b> Use the <b>Transaction pooler</b> connection string (host <code>aws-0-REGION.pooler.supabase.com</code>, port 6543, user <code>postgres.PROJECTREF</code>), not the direct <code>db.*.supabase.co</code> host, which fails on Vercel. Use a simple alphanumeric password, set <code>ETRACE_AUTO_SCHEMA=false</code>, and run <code>scripts/supabase.sql</code> in the SQL Editor. <b>Re-run it after every update that changes the schema</b>, then redeploy. Check <code>/api/health</code> returns ok.</div>
 <h2 class="pb">7. Backups, updates and monitoring</h2>
 <ul><li><b>Backups:</b> everything (users, ledger, audit chain, evidence files) is in PostgreSQL. Schedule <code>pg_dump</code> daily and test a restore. Keep copies off the server. Evidence files make the database large; plan disk accordingly (25 MB maximum per file).</li>
 <li><b>Updates:</b> pull the new code, run <code>npm ci</code>, <code>npm run build</code>, <code>npm run db:migrate</code> (if you use a restricted role), then restart the app.</li>
@@ -97,8 +99,14 @@ GRANT SELECT, INSERT ON audit_chain, evidence_blobs TO etrace_app;</pre></li>
 <p>Collectors open <code>https://your-domain/capture</code> on their phone and choose <b>Add to Home Screen</b> to install it. The page works with no signal: photos are fingerprinted on the phone and held in a queue, then upload automatically when the connection returns. Notes for your rollout:</p>
 <ul><li>Each collector must sign in <b>once while online</b> before going to the field.</li>
 <li>Photos wait in the phone’s browser storage. Tell collectors <b>never to clear browser data</b> until the waiting list is empty.</li>
+<li>Collectors can switch the page language (English, Hausa, Yoruba, Igbo, Pidgin). The translations are drafts: have native speakers review them before rollout.</li>
 <li>Large photos over 2.5 MB are compressed before fingerprinting; the record notes this.</li></ul>
 
+<h3>Reporter safety and privacy</h3>
+<ul><li><b>Anonymous mode is the default.</b> The record shows a per-election pseudonym (Observer-XXXXXX), never the person’s name or account. Photo location and device data are stripped on the phone before fingerprinting.</li>
+<li>Every submission gets a receipt code (ETR-XXXX-XXXX). Anyone can check it at <code>/receipt</code>; it reveals only the date and a coarse status.</li>
+<li>A Super Administrator can permanently delete a file’s bytes (Document → Redact, reason required). The fingerprint and a log entry remain. This needs the <code>UPDATE</code> grant on <code>evidence_blobs</code>.</li>
+<li>Residual risk: the server still links account to submission, visible only to a database operator. Faces inside photos can identify people.</li></ul>
 <h2>9. Known limits (be honest with your stakeholders)</h2>
 <ul><li>AI extraction is untested with a live Gemini key in this build; always confirm figures by human double entry (the system enforces this).</li>
 <li>Evidence blobs are stored in the database. Beyond tens of gigabytes, move them to object storage.</li>

@@ -133,3 +133,9 @@ Run the schema once as the owner (`DATABASE_ADMIN_URL=... npm run db:migrate`), 
 `SELECT, INSERT, UPDATE` on `users, ledger, rate_limits` and `SELECT, INSERT` on `audit_chain, evidence_blobs`,
 point `DATABASE_URL` at it, and set `ETRACE_AUTO_SCHEMA=false`. The app role then cannot alter or delete audit
 history even if the app were compromised. Verified with the full smoke suite.
+
+## Supabase
+
+1. Supabase → **SQL Editor** → paste all of `scripts/supabase.sql` → **Run** (creates the tables and locks them away from Supabase's public API).
+2. Supabase → **Connect** → copy the **Transaction pooler** connection string (port 6543) as `DATABASE_URL`. Use the **Direct** string only for a server that stays running.
+3. Set `PGSSL=true` and `ETRACE_AUTO_SCHEMA=false`, plus `SESSION_SECRET`.

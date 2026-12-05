@@ -35,11 +35,14 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ hash: stri
   if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
   const { hash } = await ctx.params;
   if (!HASH_RE.test(hash)) return NextResponse.json({ error: 'Invalid hash.' }, { status: 400 });
-  const rows = await query<{ mime_type: string; bytes: Buffer }>(
-    'SELECT mime_type, bytes FROM evidence_blobs WHERE sha256 = $1',
+  const rows = await query<{ mime_type: string; bytes: Buffer; redacted_at: string | null }>(
+    'SELECT mime_type, bytes, redacted_at FROM evidence_blobs WHERE sha256 = $1',
     [hash]
   );
   if (!rows[0]) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  if (rows[0].redacted_at) {
+    return NextResponse.json({ error: 'This file was permanently redacted.', redacted: true }, { status: 410 });
+  }
   if (!(await canReadBlob(user, hash))) {
     // Same response as a missing file so access levels are not leaked.
     return NextResponse.json({ error: 'Not found.' }, { status: 404 });

@@ -85,6 +85,7 @@ interface AppContextValue {
     documentId: string,
     result: 'match' | 'mismatch'
   ) => void;
+  redactEvidence: (documentId: string, reason: string) => Promise<string | null>;
   logDocumentAction: (
     documentId: string,
     action: 'DOCUMENT_VIEWED' | 'DOCUMENT_DOWNLOADED',
@@ -458,6 +459,32 @@ export function Providers({ children }: { children: React.ReactNode }) {
       setSnapshot(updated);
     },
     [activeRole, activeReviewerName]
+  );
+
+  const redactEvidence = useCallback(
+    async (documentId: string, reason: string): Promise<string | null> => {
+      const target = etraceRepo.getSnapshot().documents.find((d) => d.id === documentId);
+      if (!target) return 'Document not found.';
+      if (!practiceMode) {
+        try {
+          const res = await fetch(`/api/blobs/${target.sha256Hash}/redact`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ reason }),
+          });
+          if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            return (body as { error?: string }).error ?? 'The server refused the redaction.';
+          }
+        } catch {
+          return 'No connection. Redaction needs to reach the server.';
+        }
+      }
+      setSnapshot(etraceRepo.markDocumentRedacted(documentId, reason, activeRole, activeReviewerName));
+      return null;
+    },
+    [activeRole, activeReviewerName, practiceMode]
   );
 
   const logDocumentAction = useCallback(
@@ -1198,6 +1225,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           registerEvidenceDocument,
           updateDocumentStatus,
           recordFingerprintVerification,
+          redactEvidence,
           logDocumentAction,
           logEvidencePackageExport,
           saveReviewSession,

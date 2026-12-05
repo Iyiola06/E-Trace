@@ -130,7 +130,7 @@ lib/academy/                     # Lessons, missions, glossary, guided tours
 ## Restricted database role (production)
 
 Run the schema once as the owner (`DATABASE_ADMIN_URL=... npm run db:migrate`), create an app role with only
-`SELECT, INSERT, UPDATE` on `users, ledger, rate_limits` and `SELECT, INSERT` on `audit_chain, evidence_blobs`,
+`SELECT, INSERT, UPDATE` on `users, ledger, rate_limits, evidence_blobs` (UPDATE on `evidence_blobs` is only used by audited redaction, and a database trigger blocks any other change) and `SELECT, INSERT` on `audit_chain`,
 point `DATABASE_URL` at it, and set `ETRACE_AUTO_SCHEMA=false`. The app role then cannot alter or delete audit
 history even if the app were compromised. Verified with the full smoke suite.
 
@@ -139,3 +139,12 @@ history even if the app were compromised. Verified with the full smoke suite.
 1. Supabase → **SQL Editor** → paste all of `scripts/supabase.sql` → **Run** (creates the tables and locks them away from Supabase's public API).
 2. Supabase → **Connect** → copy the **Transaction pooler** connection string (port 6543) as `DATABASE_URL`. Use the **Direct** string only for a server that stays running.
 3. Set `PGSSL=true` and `ETRACE_AUTO_SCHEMA=false`, plus `SESSION_SECRET`.
+
+## Reporter safety and privacy (hackathon Tracks 4 and 5)
+
+- **Anonymous capture** (default on in `/capture`): reviewers see a per-election pseudonym (`Observer-XXXXXX`), never the reporter's name. The server still knows which account submitted, for accountability; only a database administrator can see that link.
+- **Metadata removal:** photos are re-encoded on the phone so location, device and time metadata never reach the server. The fingerprint is taken on the cleaned file.
+- **Citizen receipt:** every capture gets a code (`ETR-XXXX-XXXX`). `/receipt` is public and shows only the date received and a plain status.
+- **Redaction:** a Super Administrator can permanently delete a file's bytes (for example a photo that exposes someone). The fingerprint, metadata and audit trail remain, and the redaction itself is logged. Database triggers block any other change to an evidence file.
+- **Languages:** the capture and receipt screens are available in English, Hausa, Yoruba, Igbo and Nigerian Pidgin. The non-English text is a first draft and needs native-speaker review before field use.
+- **First administrator:** set `ETRACE_ADMIN_EMAIL` so only that address can become the first Super Administrator.

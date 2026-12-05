@@ -48,6 +48,7 @@ import {
   clearVaultBlobs,
   getVaultBlob,
   putVaultBlob,
+  deleteVaultBlob,
   setBlobNamespace,
 } from './blobStore';
 import {
@@ -226,6 +227,7 @@ export interface IETraceRepository {
   ): { snapshot: ETraceSnapshot; election: Election };
   setActiveElection(electionId: string): void;
   hydrateRemote(snapshot: ETraceSnapshot): void;
+  markDocumentRedacted(documentId: string, reason: string, role: Role, actorName?: string): ETraceSnapshot;
   recordDocumentedCorrection(params: {
     pollingUnitId: string;
     stage: ElectionStage;
@@ -373,7 +375,35 @@ class LocalStorageETraceRepository implements IETraceRepository {
   private activeElectionId: string | null = null;
 
   /** Replace the live (non-practice) ledger with the server's authoritative copy. */
+  markDocumentRedacted(documentId: string, reason: string, role: Role, actorName?: string): ETraceSnapshot {
+    const snap = this.readStorage();
+    const target = snap.documents.find((d) => d.id === documentId);
+    if (!target || target.redactedAt) return snap;
+    const nowIso = new Date().toISOString();
+    const auditEntry = this.buildNextAuditLog(snap, {
+      actorId: `usr-role-${role.toLowerCase().replace(/\s+/g, '-')}`,
+      actorName: actorName || role,
+      actorRole: role,
+      action: 'EVIDENCE_REDACTED',
+      targetType: 'document',
+      targetId: documentId,
+      detail: `File bytes of ${target.documentCode} permanently removed. SHA-256 ${target.sha256Hash.slice(0, 12)} retained. Reason: ${reason}`,
+    });
+    const updated: ETraceSnapshot = {
+      ...snap,
+      documents: snap.documents.map((d) =>
+        d.id === documentId ? { ...d, redactedAt: nowIso, redactionReason: reason } : d
+      ),
+      auditLogs: [auditEntry, ...snap.auditLogs],
+    };
+    this.writeStorage(updated);
+    void deleteVaultBlob(documentId);
+    return updated;
+  }
+
   hydrateRemote(snapshot: ETraceSnapshot): void {
+    // Other devices may still hold a cached copy of a file an administrator redacted: purge it.
+    for (const d of snapshot.documents) if (d.redactedAt) void deleteVaultBlob(d.id);
     this.liveMemoryCache = snapshot;
     if (typeof window !== 'undefined') {
       try {

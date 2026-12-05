@@ -130,6 +130,23 @@ export async function putVaultBlob(documentId: string, blob: Blob): Promise<void
   });
 }
 
+export async function deleteVaultBlob(documentId: string): Promise<void> {
+  const key = namespacedKey(documentId);
+  memoryBlobFallback.delete(key);
+  const db = await openBlobDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export async function getVaultBlob(documentId: string, sha256?: string): Promise<Blob | null> {
   const local = await getLocalVaultBlob(documentId);
   if (local || !sha256 || activeBlobNamespace === 'practice') return local;

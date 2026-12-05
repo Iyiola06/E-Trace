@@ -149,6 +149,20 @@ ok('public user blocked from restricted blob', (await publicUser.req(`/api/blobs
 ok('public user can read public blob', (await publicUser.req(`/api/blobs/${publicHash}`)).status === 200);
 ok('analyst can read restricted blob', (await analyst.req(`/api/blobs/${restrictedHash}`)).status === 200);
 
+// --- public receipt + redaction
+const code = `ETR-${restrictedHash.slice(0, 4).toUpperCase()}-${restrictedHash.slice(4, 8).toUpperCase()}`;
+const rc = await anon.req(`/api/receipt?code=${code}`);
+const rcBody = await rc.json();
+ok('anonymous receipt lookup works', rc.status === 200 && rcBody.found === true && /^\d{4}-\d{2}-\d{2}$/.test(rcBody.receivedOn), JSON.stringify(rcBody));
+ok('receipt reveals only date and stage', Object.keys(rcBody).sort().join() === 'found,receivedOn,stage', Object.keys(rcBody).join());
+ok('unknown receipt is "not found"', (await (await anon.req('/api/receipt?code=ETR-0000-0000')).json()).found === false);
+ok('malformed receipt rejected', (await anon.req('/api/receipt?code=nope')).status === 400);
+ok('non-admin cannot redact', (await analyst.json(`/api/blobs/${publicHash}/redact`, 'POST', { reason: 'testing redaction' })).status === 403);
+ok('redaction needs a reason', (await admin.json(`/api/blobs/${publicHash}/redact`, 'POST', { reason: 'x' })).status === 400);
+ok('admin redacts a file', (await admin.json(`/api/blobs/${publicHash}/redact`, 'POST', { reason: 'photo shows a reporter face' })).status === 200);
+ok('redacted file returns 410', (await admin.req(`/api/blobs/${publicHash}`)).status === 410);
+ok('redacting twice is refused', (await admin.json(`/api/blobs/${publicHash}/redact`, 'POST', { reason: 'second attempt here' })).status === 404);
+
 // --- extract endpoint hardening
 ok('extract requires auth', (await anon.json('/api/extract', 'POST', { mimeType: 'image/png', base64Data: 'AAAA' })).status === 401);
 

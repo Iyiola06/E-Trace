@@ -55,11 +55,34 @@ DO $$ BEGIN
     CREATE TRIGGER audit_chain_immutable BEFORE UPDATE OR DELETE ON audit_chain
       FOR EACH ROW EXECUTE FUNCTION etrace_forbid_mutation();
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'evidence_blobs_immutable') THEN
-    CREATE TRIGGER evidence_blobs_immutable BEFORE UPDATE OR DELETE ON evidence_blobs
-      FOR EACH ROW EXECUTE FUNCTION etrace_forbid_mutation();
-  END IF;
 END $$;
+
+-- Redaction: the ONLY permitted change to an evidence file is blanking its bytes, recorded with a reason.
+-- It requires the session flag etrace.redact=on, which only the audited admin redaction endpoint sets.
+ALTER TABLE evidence_blobs ADD COLUMN IF NOT EXISTS redacted_at TIMESTAMPTZ;
+ALTER TABLE evidence_blobs ADD COLUMN IF NOT EXISTS redaction_reason TEXT;
+
+CREATE OR REPLACE FUNCTION etrace_guard_blob() RETURNS trigger AS $fn$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'evidence_blobs is write-once: DELETE is not allowed';
+  END IF;
+  IF current_setting('etrace.redact', true) = 'on'
+     AND OLD.redacted_at IS NULL
+     AND NEW.sha256 = OLD.sha256
+     AND NEW.mime_type = OLD.mime_type
+     AND NEW.bytes = ''::bytea
+     AND NEW.redacted_at IS NOT NULL THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'evidence_blobs is write-once: only audited redaction may change a row';
+END;
+$fn$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS evidence_blobs_immutable ON evidence_blobs;
+DROP TRIGGER IF EXISTS evidence_blobs_guard ON evidence_blobs;
+CREATE TRIGGER evidence_blobs_guard BEFORE UPDATE OR DELETE ON evidence_blobs
+  FOR EACH ROW EXECUTE FUNCTION etrace_guard_blob();
 
 -- ---------------------------------------------------------------------------
 -- SUPABASE ONLY: lock the tables away from Supabase's public Data API.

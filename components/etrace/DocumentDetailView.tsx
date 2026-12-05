@@ -67,6 +67,7 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
     recordFingerprintVerification,
     logDocumentAction,
     saveReviewSession,
+    redactEvidence,
   } = useETrace();
 
   const doc = useMemo(
@@ -89,6 +90,10 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
 
   // Live fingerprint re-verification state
   const [verifying, setVerifying] = useState(false);
+  const [redactOpen, setRedactOpen] = useState(false);
+  const [redactReason, setRedactReason] = useState('');
+  const [redactError, setRedactError] = useState<string | null>(null);
+  const [redacting, setRedacting] = useState(false);
   const [verifyOutput, setVerifyOutput] = useState<{
     result: 'match' | 'mismatch';
     computedHash: string;
@@ -490,6 +495,57 @@ export function DocumentDetailView({ documentId }: { documentId: string }) {
                 <span>{verifying ? 'Hashing...' : 'Re-verify fingerprint'}</span>
               </button>
             </div>
+
+            {doc.redactedAt && (
+              <div role="status" className="rounded-[6px] border border-[var(--accent-discrepancy-border)] bg-[var(--accent-discrepancy-bg)] p-3 text-xs text-[var(--text-primary)]">
+                <p className="font-semibold">File permanently redacted</p>
+                <p className="mt-0.5">Removed on {doc.redactedAt.slice(0, 10)}. The fingerprint and audit trail remain. Reason: {doc.redactionReason}</p>
+              </div>
+            )}
+            {!doc.redactedAt && activeRole === 'Super Administrator' && (
+              <div className="rounded-[6px] border border-[var(--border-hairline)] p-3 text-xs">
+                {!redactOpen ? (
+                  <button type="button" onClick={() => setRedactOpen(true)} className="font-semibold text-[var(--accent-discrepancy)]">
+                    Redact this file (permanent)
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-[var(--text-primary)]">
+                      This permanently deletes the file from the server and from every device that syncs. The fingerprint and a log entry stay. It cannot be undone.
+                    </p>
+                    <textarea
+                      value={redactReason}
+                      onChange={(e) => setRedactReason(e.target.value)}
+                      aria-label="Reason for redaction"
+                      placeholder="Reason (for example: photo shows a reporter's face)"
+                      className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-2"
+                      rows={2}
+                    />
+                    {redactError && <p role="alert" className="text-red-700">{redactError}</p>}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={redacting || redactReason.trim().length < 5}
+                        onClick={async () => {
+                          setRedacting(true);
+                          setRedactError(null);
+                          const err = await redactEvidence(doc.id, redactReason.trim());
+                          setRedacting(false);
+                          if (err) setRedactError(err);
+                          else setRedactOpen(false);
+                        }}
+                        className="rounded-[6px] bg-[var(--accent-discrepancy)] px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+                      >
+                        {redacting ? 'Redacting…' : 'Permanently redact'}
+                      </button>
+                      <button type="button" onClick={() => setRedactOpen(false)} className="px-3 py-1.5 text-[var(--text-muted)]">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="surface-raised rounded-[6px] p-3 space-y-1.5">
               <p className="text-[11px] text-[var(--text-muted)]">Registered SHA-256 Digest</p>

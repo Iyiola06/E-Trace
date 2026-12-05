@@ -172,6 +172,9 @@ export interface ResultDocument {
   lastVerifyResult?: 'match' | 'mismatch';
   seedTemplateKey?: string;
   timestampReliability?: 'reliably_established' | 'unverified';
+  /** Set when the file's bytes were permanently removed. Hash, metadata and audit trail remain. */
+  redactedAt?: string;
+  redactionReason?: string;
 }
 
 export interface EvidenceSource {

@@ -56,6 +56,8 @@ interface AppContextValue {
   activeElectionId: string;
   setActiveElectionId: (id: string) => void;
   createElection: (input: NewElectionInput) => Election;
+  setElectionArchived: (id: string, archived: boolean) => void;
+  deleteElection: (id: string) => void;
   allElections: Election[];
   sessionUser: SessionUser | null;
   syncStatus: 'local' | 'idle' | 'saving' | 'saved' | 'error' | 'offline';
@@ -867,6 +869,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
     [activeRole, activeReviewerName, setActiveElectionId]
   );
 
+  const setElectionArchived = useCallback(
+    (id: string, archived: boolean) => {
+      setSnapshot(etraceRepo.setElectionArchived(id, archived, activeRole, activeReviewerName));
+    },
+    [activeRole, activeReviewerName]
+  );
+
+  const deleteElection = useCallback(
+    (id: string) => {
+      const updated = etraceRepo.deleteElection(id, activeRole, activeReviewerName);
+      setSnapshot(updated);
+      if (id === activeElectionId && updated.elections[0]) setActiveElectionId(updated.elections[0].id);
+    },
+    [activeRole, activeReviewerName, activeElectionId, setActiveElectionId]
+  );
+
   const verificationAlerts = useMemo(
     () => runVerificationEngine(scopedSnapshot, snapshot.ruleSets?.[activeElectionId]),
     [scopedSnapshot, snapshot.ruleSets, activeElectionId]
@@ -1204,6 +1222,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
           activeElectionId,
           setActiveElectionId,
           createElection,
+          setElectionArchived,
+          deleteElection,
           allElections: snapshot.elections,
           sessionUser,
           syncStatus,

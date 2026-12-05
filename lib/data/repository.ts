@@ -226,6 +226,8 @@ export interface IETraceRepository {
     actorName?: string
   ): { snapshot: ETraceSnapshot; election: Election };
   setActiveElection(electionId: string): void;
+  setElectionArchived(electionId: string, archived: boolean, role: Role, actorName?: string): ETraceSnapshot;
+  deleteElection(electionId: string, role: Role, actorName?: string): ETraceSnapshot;
   hydrateRemote(snapshot: ETraceSnapshot): void;
   markDocumentRedacted(documentId: string, reason: string, role: Role, actorName?: string): ETraceSnapshot;
   recordDocumentedCorrection(params: {
@@ -2171,6 +2173,67 @@ class LocalStorageETraceRepository implements IETraceRepository {
     };
     this.writeStorage(updated);
     return { snapshot: updated, election };
+  }
+
+  setElectionArchived(electionId: string, archived: boolean, role: Role, actorName?: string): ETraceSnapshot {
+    const snap = this.readStorage();
+    const el = snap.elections.find((e) => e.id === electionId);
+    if (!el) return snap;
+    const resolvedActor = actorName || role;
+    const auditEntry = this.buildNextAuditLog(snap, {
+      actorId: this.resolveUserIdByName(snap, resolvedActor, role),
+      actorName: resolvedActor, actorRole: role,
+      action: 'RULESET_UPDATED', targetType: 'system', targetId: electionId,
+      detail: `${archived ? 'Archived' : 'Restored'} election "${el.title}". No evidence was changed.`,
+    });
+    const updated: ETraceSnapshot = {
+      ...snap,
+      elections: snap.elections.map((e) =>
+        e.id === electionId ? { ...e, status: archived ? 'archived' : 'monitoring' } : e
+      ),
+      auditLogs: [auditEntry, ...snap.auditLogs],
+    };
+    this.writeStorage(updated);
+    return updated;
+  }
+
+  /** Only an election that holds no evidence can be deleted; anything else must be archived. */
+  deleteElection(electionId: string, role: Role, actorName?: string): ETraceSnapshot {
+    const snap = this.readStorage();
+    const el = snap.elections.find((e) => e.id === electionId);
+    if (!el) return snap;
+    if (snap.documents.some((d) => d.electionId === electionId)) {
+      throw new Error('This election holds evidence and cannot be deleted. Archive it instead.');
+    }
+    if (snap.elections.length <= 1) throw new Error('The last election cannot be deleted.');
+    const resolvedActor = actorName || role;
+    const unitIds = new Set(snap.pollingUnits.filter((u) => u.stateId === el.stateId).map((u) => u.id));
+    const auditEntry = this.buildNextAuditLog(snap, {
+      actorId: this.resolveUserIdByName(snap, resolvedActor, role),
+      actorName: resolvedActor, actorRole: role,
+      action: 'RULESET_UPDATED', targetType: 'system', targetId: electionId,
+      detail: `Deleted empty election "${el.title}" (${unitIds.size} polling units, no evidence).`,
+    });
+    const { [electionId]: _drop, ...ruleSets } = snap.ruleSets ?? {};
+    void _drop;
+    const updated: ETraceSnapshot = {
+      ...snap,
+      elections: snap.elections.filter((e) => e.id !== electionId),
+      states: snap.states.filter((s) => s.id !== el.stateId),
+      lgas: snap.lgas.filter((l) => l.stateId !== el.stateId),
+      wards: snap.wards.filter((w) => w.stateId !== el.stateId),
+      pollingUnits: snap.pollingUnits.filter((u) => u.stateId !== el.stateId),
+      candidates: snap.candidates.filter((c) => c.electionId !== electionId),
+      discrepancies: snap.discrepancies.filter((d) => d.electionId !== electionId),
+      collationRecords: snap.collationRecords.filter((r) => r.electionId !== electionId),
+      resultEvents: snap.resultEvents.filter((r) => r.electionId !== electionId),
+      reports: snap.reports.filter((r) => r.electionId !== electionId),
+      claims: snap.claims.filter((c) => !unitIds.has(c.pollingUnitId)),
+      ruleSets,
+      auditLogs: [auditEntry, ...snap.auditLogs],
+    };
+    this.writeStorage(updated);
+    return updated;
   }
 
   updateElectionRuleSet(

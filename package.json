@@ -10,7 +10,8 @@
     "clean": "next clean",
     "test": "tsx --test lib/verification/engine.test.ts lib/server/ledgerGuard.test.ts lib/data/capture.test.ts lib/data/geographyImport.test.ts",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "db:migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

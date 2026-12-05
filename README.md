@@ -126,3 +126,10 @@ lib/academy/                     # Lessons, missions, glossary, guided tours
 - **Health:** `GET /api/health` returns 200 when the database answers, 503 otherwise. Point your load balancer and uptime monitor at it.
 - **Logs:** one JSON object per line on stdout (`ts`, `level`, `event`, …). Events include `auth.login`, `auth.login_failed`, `auth.rate_limited`, `ledger.write_rejected`, `request.unhandled`. No passwords, emails or file contents are logged. Ship stdout to any log platform; add an error tracker inside `instrumentation.ts`.
 - **Rate limits** are stored in Postgres (`rate_limits` table), so they hold across multiple app instances.
+
+## Restricted database role (production)
+
+Run the schema once as the owner (`DATABASE_ADMIN_URL=... npm run db:migrate`), create an app role with only
+`SELECT, INSERT, UPDATE` on `users, ledger, rate_limits` and `SELECT, INSERT` on `audit_chain, evidence_blobs`,
+point `DATABASE_URL` at it, and set `ETRACE_AUTO_SCHEMA=false`. The app role then cannot alter or delete audit
+history even if the app were compromised. Verified with the full smoke suite.

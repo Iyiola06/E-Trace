@@ -1,0 +1,152 @@
+# Deploying E-TRACE on Microsoft Azure (AI4Elections Hackathon)
+
+This moves E-TRACE from **Vercel + Supabase** to **Azure App Service + Azure Database for PostgreSQL**,
+inside your team's Rise Networks resource group. No application rewrite is needed: E-TRACE already uses
+plain Postgres (evidence files included), and Next.js builds a self-contained server.
+
+| Today (Vercel + Supabase)    | On Azure                                                        |
+| ---------------------------- | --------------------------------------------------------------- |
+| Vercel (hosting)             | **App Service** (Linux, Node 22, plan B1)                        |
+| Supabase Postgres            | **Azure Database for PostgreSQL – Flexible Server** (Burstable B1ms, PG 16) |
+| Vercel environment variables | App Service **Configuration → Application settings**             |
+| Vercel Git deploys           | GitHub Actions workflow `.github/workflows/azure-deploy.yml`     |
+
+Approximate cost: about US$30/month in total, billed hourly. These are the cheapest production-capable tiers,
+in line with the hackathon's "no high-cost resources" rule.
+
+---
+
+## 0. Before you start
+
+1. Accept the invitation (done ✅).
+2. Open <https://portal.azure.com>. Click your profile (top right), choose **Switch directory**, and pick **Rise Networks / Default Directory**.
+3. Search **Resource groups** and note your team's group name (for example `ai4e-team-07`). You will type it below as `RG`.
+4. Open **Cloud Shell**: the `>_` icon in the top bar. Choose **Bash**. If it asks about storage, choose **No storage account required**.
+   You are already signed in there, with exactly the permissions the hackathon gave you.
+
+> You may **create resources inside your group**, but you may **not create resource groups**. These scripts only create resources inside `RG`.
+
+## 1. Get the code into Cloud Shell
+
+```bash
+git clone https://github.com/iyiola06/e-trace.git && cd e-trace
+```
+
+(If the repo is private, create a GitHub personal access token with read access and use
+`git clone https://<token>@github.com/iyiola06/e-trace.git`, or upload a zip through Cloud Shell's **Upload** button.)
+
+Install Bun, which the project uses to install packages from its lockfile:
+
+```bash
+curl -fsSL https://bun.sh/install | bash && source ~/.bashrc
+```
+
+## 2. Create the Azure resources (about 10 minutes)
+
+```bash
+RG="<your team resource group>" ADMIN_EMAIL="<your email>" bash scripts/azure/provision.sh
+```
+
+Optional additions on the same line: `GEMINI_API_KEY="..."` (enables real AI figure extraction),
+`APP="etrace-yourteam"` (choose the web address), `LOCATION="southafricanorth"` (the Azure region nearest Nigeria; by default the group's own region is used).
+
+This creates:
+- the Postgres server `<app>-pg` with database `etrace`, TLS required, 7-day backups;
+- the App Service plan and the web app, HTTPS only, TLS 1.2, FTP off, health check on `/api/health`;
+- all settings (`DATABASE_URL`, `PGSSL=true`, `SESSION_SECRET`, `NODE_ENV=production`, …).
+
+The generated passwords are **never printed**. They are saved to `~/etrace-azure.env` (readable only by you).
+Re-running the script is safe: it keeps the existing resources and secrets.
+
+## 3. Deploy the app
+
+```bash
+bash scripts/azure/deploy.sh
+```
+
+This builds the app, packs `etrace-azure.zip`, uploads it, and waits until `https://<app>.azurewebsites.net/api/health` answers `200`.
+The database tables are created automatically on first start.
+
+## 4. Move your existing data from Supabase (skip if you want a fresh start)
+
+1. Supabase → **Connect** → copy the **Session pooler** connection string. It works over IPv4, which Cloud Shell needs; the "Direct" string is IPv6-only.
+2. Run:
+
+```bash
+source ~/etrace-azure.env
+SOURCE_DATABASE_URL="<supabase session pooler string>" TARGET_DATABASE_URL="$DATABASE_URL" npm run db:copy
+```
+
+The copy reads from Supabase and **never changes it**. It copies users, the ledger, the audit chain and every evidence file,
+then checks row counts and that the **audit-chain hash matches on both sides**. If it is interrupted, run it again: it resumes.
+Database triggers keep the audit chain and evidence files tamper-proof on Azure, exactly as on Supabase.
+
+**Clean cut-over:** do one copy now to test. On switch-over day, stop using the Vercel site, run the same command
+once more (it only adds what is new), then share the Azure URL.
+
+## 5. Automatic deploys from GitHub (recommended)
+
+So every push to `main` deploys itself, like Vercel did:
+
+1. Allow publish-profile deploys for the app, then download the profile:
+
+```bash
+source ~/etrace-azure.env
+az resource update -g "$RG" --namespace Microsoft.Web --resource-type basicPublishingCredentialsPolicies --parent "sites/$APP" -n scm --set properties.allow=true -o none
+```
+
+```bash
+az webapp deployment list-publishing-profiles -g "$RG" -n "$APP" --xml
+```
+
+2. GitHub → repo **Settings → Secrets and variables → Actions**:
+   - **Secrets** tab → `AZURE_WEBAPP_PUBLISH_PROFILE` = the whole XML output above.
+   - **Variables** tab → `AZURE_WEBAPP_NAME` = your app name (`echo $APP`).
+3. GitHub → **Actions → Deploy to Azure App Service → Run workflow**. From then on, every push to `main` runs tests, deploys, and checks health.
+
+The workflow stays switched off until `AZURE_WEBAPP_NAME` is set, so it never fails before you are ready.
+
+## 6. Day-to-day management
+
+| Task | Command (Cloud Shell, after `source ~/etrace-azure.env`) |
+| --- | --- |
+| Live logs | `az webapp log tail -g $RG -n $APP` (first time: `az webapp log config -g $RG -n $APP --docker-container-logging filesystem`) |
+| Restart app | `az webapp restart -g $RG -n $APP` |
+| Change a setting | `az webapp config appsettings set -g $RG -n $APP --settings GEMINI_API_KEY=...` |
+| Pause the database when not in use | `az postgres flexible-server stop -g $RG -n $PG` (Azure restarts it automatically after 7 days) |
+| Start the database | `az postgres flexible-server start -g $RG -n $PG` |
+| Connect with psql | `psql "$DATABASE_URL"` |
+| Allow your laptop to reach the DB | `az postgres flexible-server firewall-rule create -g $RG -n $PG -r my-laptop --start-ip-address <your IP> --end-ip-address <your IP>` |
+| Costs | Portal → your resource group → **Cost analysis** |
+
+In the portal, all of this is under your resource group: the **App Service** (Overview, Configuration, Log stream, Deployment Center)
+and the **Azure Database for PostgreSQL flexible server** (Overview, Networking, Backup and restore).
+
+## 7. Retire Vercel and Supabase (only after Azure is verified)
+
+1. Sign in on the Azure URL with your admin account and check elections, evidence images and the audit log.
+2. Vercel → project → **Settings → Pause project** (or delete it once you are sure).
+3. Supabase → **Pause project**. Keep it for a week as a fallback, then delete it.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `MissingSubscriptionRegistration` / "namespace not registered" | Only a subscription owner can fix this. Ask the AI4Elections team on Slack to register `Microsoft.Web` and `Microsoft.DBforPostgreSQL`. |
+| `AuthorizationFailed` | Your role does not allow that resource type or SKU. Send the exact error to the tech team on Slack. |
+| SKU/region "not available" or quota error | Re-run with another region, e.g. `LOCATION=westeurope`, or `PG_SKU=Standard_B2s`. |
+| Site shows "Application Error" | `az webapp log tail …`. Usually a missing setting: `DATABASE_URL`, or a `SESSION_SECRET` shorter than 32 characters. |
+| `/api/health` returns 503 | The database is stopped or unreachable. Start it and check Networking → "Allow public access from any Azure service". |
+| Web app name taken | Re-run provision with `APP=etrace-<something-unique>`. |
+
+## What changed in the code for Azure
+
+- `lib/server/net.ts`: Azure's front end sends the client address as `ip:port`. The port is now stripped, and `x-client-ip` is recognised.
+  Without this, login rate limiting would never trigger, because each attempt arrives from a new port. Covered by `lib/server/net.test.ts`.
+- `scripts/azure/*`: provisioning, packaging (Next.js standalone + static files + `startup.sh`), and deploy.
+- `scripts/copy-db.ts` (`npm run db:copy`): a version-independent, resumable, verified Postgres-to-Postgres copy.
+- `.github/workflows/azure-deploy.yml`: push-to-deploy.
+
+Verified locally: the packaged zip was started with `startup.sh` exactly as App Service runs it (`PORT=8080`), and
+the full API smoke suite passed. Login rate limiting returns 429 after 8 failures with Azure-style `ip:port` headers.
+The copy produced byte-identical evidence files, ledger and audit chain, and a re-run added nothing.

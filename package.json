@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "clean": "next clean",
-    "test": "tsx --test lib/verification/engine.test.ts lib/server/ledgerGuard.test.ts lib/data/capture.test.ts lib/data/geographyImport.test.ts lib/server/passwordPolicy.test.ts lib/data/privacy.test.ts lib/i18n/capture.test.ts lib/verification/resultChecks.test.ts lib/i18n/appTranslate.test.ts",
+    "test": "tsx --test lib/verification/engine.test.ts lib/server/ledgerGuard.test.ts lib/data/capture.test.ts lib/data/geographyImport.test.ts lib/server/passwordPolicy.test.ts lib/data/privacy.test.ts lib/i18n/capture.test.ts lib/verification/resultChecks.test.ts lib/i18n/appTranslate.test.ts lib/server/net.test.ts",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:copy": "tsx scripts/copy-db.ts",
+    "package:azure": "bash scripts/azure/package.sh"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

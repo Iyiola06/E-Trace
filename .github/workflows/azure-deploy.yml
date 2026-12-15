@@ -1,0 +1,44 @@
+name: Deploy to Azure App Service
+# Runs only after you set the repository VARIABLE  AZURE_WEBAPP_NAME  (e.g. etrace-1a2b3)
+# and the repository SECRET  AZURE_WEBAPP_PUBLISH_PROFILE  (see docs/AZURE_DEPLOYMENT.md, step 5).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.AZURE_WEBAPP_NAME != '' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: npm test
+      - name: Build and pack standalone app
+        run: SKIP_BUILD=0 bash scripts/azure/package.sh
+      - name: Deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: etrace-azure.zip
+          clean: true
+      - name: Health check
+        run: |
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net/api/health" || true)
+            [ "$code" = "200" ] && echo "Healthy" && exit 0
+            sleep 6
+          done
+          echo "App did not become healthy"; exit 1

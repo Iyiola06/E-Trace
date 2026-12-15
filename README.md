@@ -134,6 +134,10 @@ Run the schema once as the owner (`DATABASE_ADMIN_URL=... npm run db:migrate`), 
 point `DATABASE_URL` at it, and set `ETRACE_AUTO_SCHEMA=false`. The app role then cannot alter or delete audit
 history even if the app were compromised. Verified with the full smoke suite.
 
+## Microsoft Azure (hackathon deployment)
+
+Follow **[docs/AZURE_DEPLOYMENT.md](docs/AZURE_DEPLOYMENT.md)**: `scripts/azure/provision.sh` creates App Service + Azure Database for PostgreSQL in your resource group, `scripts/azure/deploy.sh` ships the app, and `npm run db:copy` moves existing data (for example from Supabase) with a verified, resumable copy.
+
 ## Supabase
 
 1. Supabase → **SQL Editor** → paste all of `scripts/supabase.sql` → **Run** (creates the tables and locks them away from Supabase's public API).

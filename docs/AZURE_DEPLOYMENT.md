@@ -10,8 +10,9 @@ plain Postgres (evidence files included), and Next.js builds a self-contained se
 | Supabase Postgres            | **Azure Database for PostgreSQL – Flexible Server** (Burstable B1ms, PG 16) |
 | Vercel environment variables | App Service **Configuration → Application settings**             |
 | Vercel Git deploys           | GitHub Actions workflow `.github/workflows/azure-deploy.yml`     |
+| Google Gemini (AI extraction) | **Azure OpenAI** in Microsoft Foundry (`gpt-4.1-mini`, strict JSON output) |
 
-Approximate cost: about US$30/month in total, billed hourly. These are the cheapest production-capable tiers,
+Approximate cost: about US$30/month in total, billed hourly, plus Azure OpenAI pay-per-use (`gpt-4.1-mini` costs a fraction of a US cent per result sheet). These are the cheapest production-capable tiers,
 in line with the hackathon's "no high-cost resources" rule.
 
 ---
@@ -47,8 +48,7 @@ curl -fsSL https://bun.sh/install | bash && source ~/.bashrc
 RG="<your team resource group>" ADMIN_EMAIL="<your email>" bash scripts/azure/provision.sh
 ```
 
-Optional additions on the same line: `GEMINI_API_KEY="..."` (enables real AI figure extraction),
-`APP="etrace-yourteam"` (choose the web address), `LOCATION="southafricanorth"` (the Azure region nearest Nigeria; by default the group's own region is used).
+Optional additions on the same line: `APP="etrace-yourteam"` (choose the web address), `LOCATION="southafricanorth"` (the Azure region nearest Nigeria; by default the group's own region is used).
 
 This creates:
 - the Postgres server `<app>-pg` with database `etrace`, TLS required, 7-day backups;
@@ -66,6 +66,26 @@ bash scripts/azure/deploy.sh
 
 This builds the app, packs `etrace-azure.zip`, uploads it, and waits until `https://<app>.azurewebsites.net/api/health` answers `200`.
 The database tables are created automatically on first start.
+
+## 3b. Turn on AI extraction with Azure OpenAI (about 2 minutes)
+
+```bash
+bash scripts/azure/provision-openai.sh
+```
+
+This creates an **Azure OpenAI** resource (`<app>-ai`) and deploys **`gpt-4.1-mini`**, a model that can read photos and is forced
+to answer in E-TRACE's exact JSON format. It then gives the web app the endpoint and key. The key is stored only as an App Setting and never printed.
+
+- If it says the model is not available in your region, re-run with `AOAI_LOCATION=swedencentral` (or `eastus2`).
+- For better handwriting accuracy at higher cost: `MODEL=gpt-4.1 bash scripts/azure/provision-openai.sh`.
+- For keyless sign-in (no API key at all): `USE_MANAGED_IDENTITY=1 bash scripts/azure/provision-openai.sh`. This needs permission to
+  assign roles. If your hackathon role lacks it, the script says so and safely keeps using a key.
+- The default `GlobalStandard` deployment may process images in any Azure region. Where data must stay in one geography, use
+  `DEPLOY_SKU=DataZoneStandard` (or `Standard`).
+
+**Test it:** sign in → **Evidence Vault** → open a result sheet → **Review** → **Extract figures**. The banner should read
+**"AI Vision Extraction (Azure OpenAI · gpt-4.1-mini-…)"**. Every figure is still only a *proposal* until two humans confirm it.
+Photos and scans (JPEG/PNG/WebP) are the supported input. If Azure refuses a PDF, the reviewer is told to upload a photo instead.
 
 ## 4. Move your existing data from Supabase (skip if you want a fresh start)
 
@@ -118,6 +138,8 @@ The workflow stays switched off until `AZURE_WEBAPP_NAME` is set, so it never fa
 | Connect with psql | `psql "$DATABASE_URL"` |
 | Allow your laptop to reach the DB | `az postgres flexible-server firewall-rule create -g $RG -n $PG -r my-laptop --start-ip-address <your IP> --end-ip-address <your IP>` |
 | Costs | Portal → your resource group → **Cost analysis** |
+| AI usage and quota | Portal → `<app>-ai` → **Go to Foundry portal** → Deployments / Metrics |
+| Switch AI model | `az webapp config appsettings set -g $RG -n $APP --settings AZURE_OPENAI_DEPLOYMENT=<deployment name>` |
 
 In the portal, all of this is under your resource group: the **App Service** (Overview, Configuration, Log stream, Deployment Center)
 and the **Azure Database for PostgreSQL flexible server** (Overview, Networking, Backup and restore).
@@ -138,6 +160,7 @@ and the **Azure Database for PostgreSQL flexible server** (Overview, Networking,
 | Site shows "Application Error" | `az webapp log tail …`. Usually a missing setting: `DATABASE_URL`, or a `SESSION_SECRET` shorter than 32 characters. |
 | `/api/health` returns 503 | The database is stopped or unreachable. Start it and check Networking → "Allow public access from any Azure service". |
 | Web app name taken | Re-run provision with `APP=etrace-<something-unique>`. |
+| Extraction banner says "Simulated extraction" | The "Fallback reason" line says why. `DEPLOYMENT_NOT_FOUND`: check `AZURE_OPENAI_DEPLOYMENT`. `UPSTREAM_AUTH`: re-run `provision-openai.sh`. `UPSTREAM_RATE_LIMITED`: raise `CAPACITY`. |
 
 ## What changed in the code for Azure
 
@@ -146,6 +169,11 @@ and the **Azure Database for PostgreSQL flexible server** (Overview, Networking,
 - `scripts/azure/*`: provisioning, packaging (Next.js standalone + static files + `startup.sh`), and deploy.
 - `scripts/copy-db.ts` (`npm run db:copy`): a version-independent, resumable, verified Postgres-to-Postgres copy.
 - `.github/workflows/azure-deploy.yml`: push-to-deploy.
+- `lib/server/extraction/*`: AI extraction now runs on **Azure OpenAI** through the v1 REST API
+  (`https://<resource>.openai.azure.com/openai/v1/chat/completions`, no SDK). Output is forced by a strict JSON schema, auth is by API key or
+  App Service managed identity, and refusals, content filtering, truncation, quota and timeouts each give a clear reason.
+  Gemini remains as an optional alternate (`EXTRACTION_PROVIDER=gemini`). Covered by `lib/server/extraction/azureOpenAI.test.ts`.
+- `scripts/azure/provision-openai.sh`: creates the Azure OpenAI resource and model deployment, and connects the app.
 
 Verified locally: the packaged zip was started with `startup.sh` exactly as App Service runs it (`PORT=8080`), and
 the full API smoke suite passed. Login rate limiting returns 429 after 8 failures with Azure-style `ip:port` headers.

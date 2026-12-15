@@ -39,6 +39,7 @@ import {
   computeQueueStage,
   ExtractionFieldStatus,
   ReviewableExtractedField,
+  isAiExtraction,
 } from '@/lib/data/extraction';
 import { canRoleAccessDocument } from '@/lib/data/repository';
 import { canPerformAction } from '@/lib/auth/permissions';
@@ -208,7 +209,7 @@ export function DocumentReviewWorkspace({ documentId }: { documentId: string }) 
       setActionFeedback({
         type: 'ok',
         message:
-          nextSession.extractionMode === 'gemini_vision'
+          isAiExtraction(nextSession.extractionMode)
             ? `Extracted ${nextSession.fields.length} fields via ${nextSession.modelLabel}.`
             : `Completed simulated extraction fallback (${nextSession.fields.length} fields).`,
       });
@@ -588,11 +589,11 @@ export function DocumentReviewWorkspace({ documentId }: { documentId: string }) 
           className="rounded-[8px] border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
           style={{
             borderColor:
-              session.extractionMode === 'gemini_vision'
+              isAiExtraction(session.extractionMode)
                 ? 'var(--accent-verified-border)'
                 : 'var(--accent-discrepancy-border)',
             backgroundColor:
-              session.extractionMode === 'gemini_vision'
+              isAiExtraction(session.extractionMode)
                 ? 'var(--accent-verified-bg)'
                 : 'var(--accent-discrepancy-bg)',
           }}
@@ -602,14 +603,14 @@ export function DocumentReviewWorkspace({ documentId }: { documentId: string }) 
               className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0"
               style={{
                 color:
-                  session.extractionMode === 'gemini_vision'
+                  isAiExtraction(session.extractionMode)
                     ? 'var(--accent-verified)'
                     : 'var(--accent-discrepancy)',
               }}
             />
             <div>
               <p className="font-semibold">
-                {session.extractionMode === 'gemini_vision'
+                {isAiExtraction(session.extractionMode)
                   ? `AI Vision Extraction (${session.modelLabel})`
                   : `Simulated extraction (${session.modelLabel})`}
               </p>

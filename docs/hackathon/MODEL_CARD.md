@@ -3,7 +3,7 @@
 ## Summary
 E-TRACE is a web application that lets observers capture election evidence (offline-capable), fingerprints each file with SHA-256, keeps a hash-chained audit log, compares results across collation stages with deterministic rules, and routes every figure through two independent human reviewers. Version: prototype, December 2026. Tracks: 5 (primary) and 4 (security layer). Authors: <team>.
 
-**Models used:** (1) deterministic rule engine (no machine learning); (2) optional Google Gemini for *proposing* figures from document images, always confirmed by humans. No model was trained.
+**Models used:** (1) deterministic rule engine (no machine learning); (2) optional Azure OpenAI vision model (default deployment `gpt-4.1-mini`, Microsoft Foundry; Google Gemini supported as an alternate) for *proposing* figures from document images, always confirmed by humans. Output is constrained by a strict JSON schema at the API level and re-validated with Zod. No model was trained.
 
 ## Intended use
 Observers, analysts and auditors documenting a **simulated or authorised** election; citizens checking that a report arrived. **Out of scope:** declaring or certifying results, deciding eligibility, sanctioning people, profiling individuals, any partisan or persuasion use, operation on a live electoral system.

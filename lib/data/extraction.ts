@@ -56,13 +56,18 @@ export type ReviewPriority = 'Critical' | 'High' | 'Standard';
 
 export interface DocumentReviewSession {
   documentId: string;
-  extractionMode: 'gemini_vision' | 'simulated_extraction';
+  /** 'gemini_vision' is the legacy name stored by older sessions; treat it as AI extraction. */
+  extractionMode: 'ai_vision' | 'gemini_vision' | 'simulated_extraction';
   modelLabel: string;
   fallbackNotice?: string;
   extractedAt: string;
   assigneeName: string;
   priority: ReviewPriority;
   fields: ReviewableExtractedField[];
+}
+
+export function isAiExtraction(mode: DocumentReviewSession['extractionMode']): boolean {
+  return mode === 'ai_vision' || mode === 'gemini_vision';
 }
 
 export function buildSimulatedExtractionForDocument(

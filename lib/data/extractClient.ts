@@ -5,7 +5,7 @@ import {
   flattenExtractionToReviewFields,
   ReviewPriority,
 } from './extraction';
-import { GeminiDocumentExtractionSchema } from './extractionSchema';
+import { DocumentExtractionSchema } from './extractionSchema';
 import { ETraceSnapshot, ResultDocument } from './types';
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -110,15 +110,15 @@ export async function runDocumentExtraction(params: {
       throw new Error(data.error || `Extraction API returned HTTP ${res.status}.`);
     }
 
-    const validated = GeminiDocumentExtractionSchema.safeParse(data.extraction);
+    const validated = DocumentExtractionSchema.safeParse(data.extraction);
     if (!validated.success) {
       throw new Error('Extraction response failed client schema validation.');
     }
 
     return {
       documentId: doc.id,
-      extractionMode: 'gemini_vision',
-      modelLabel: data.model || 'gemini-4-hydrogen',
+      extractionMode: 'ai_vision',
+      modelLabel: data.model || 'AI vision model',
       extractedAt: nowIso,
       assigneeName,
       priority,
@@ -128,7 +128,7 @@ export async function runDocumentExtraction(params: {
     fallbackNotice =
       err instanceof Error
         ? err.message
-        : 'Gemini Vision API unavailable; using simulated extraction.';
+        : 'AI extraction unavailable; using simulated extraction.';
   }
 
   const simulated = buildSimulatedExtractionForDocument(doc, snapshot);

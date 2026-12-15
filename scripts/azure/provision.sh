@@ -6,7 +6,7 @@
 #
 # Optional: APP=<globally-unique-name>  LOCATION=<region>  PG_SKU=Standard_B1ms  PLAN_SKU=B1
 #           ADMIN_EMAIL=<you@example.com>  (only this address may become the first Super Administrator)
-#           GEMINI_API_KEY=<key>           (AI extraction; without it extraction runs in labelled simulated mode)
+#           (AI extraction on Azure OpenAI is added afterwards by scripts/azure/provision-openai.sh)
 #
 # Creates (cheapest production-capable tiers):
 #   - Azure Database for PostgreSQL Flexible Server, Burstable B1ms, 32 GB, Postgres 16, TLS enforced
@@ -93,4 +93,5 @@ az webapp config set -g "$RG" -n "$APP" --generic-configurations '{"healthCheckP
 
 echo
 echo "Done. Next: deploy the code with   bash scripts/azure/deploy.sh"
+echo "Then add AI extraction with         bash scripts/azure/provision-openai.sh"
 echo "Your app will be at: https://$APP.azurewebsites.net"

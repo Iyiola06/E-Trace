@@ -25,7 +25,7 @@ export const ExtractedCandidateRowSchema = z.object({
   votes: ExtractedNumberFieldSchema,
 });
 
-export const GeminiDocumentExtractionSchema = z.object({
+export const DocumentExtractionSchema = z.object({
   documentType: ExtractedTextFieldSchema,
   layoutSection: ExtractedTextFieldSchema,
   pollingUnitName: ExtractedTextFieldSchema,
@@ -37,5 +37,10 @@ export const GeminiDocumentExtractionSchema = z.object({
   statedTotalVotes: ExtractedNumberFieldSchema,
 });
 
+/** @deprecated Old name kept for existing imports; the schema is provider-neutral. */
+export const GeminiDocumentExtractionSchema = DocumentExtractionSchema;
+
 export type BoundingBox = z.infer<typeof BoundingBoxSchema>;
-export type GeminiDocumentExtraction = z.infer<typeof GeminiDocumentExtractionSchema>;
+export type DocumentExtraction = z.infer<typeof DocumentExtractionSchema>;
+/** @deprecated Use DocumentExtraction. */
+export type GeminiDocumentExtraction = DocumentExtraction;

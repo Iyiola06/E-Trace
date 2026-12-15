@@ -8,7 +8,7 @@ E-TRACE is an independent electoral verification and digital forensics platform 
 
 - **Forensic Overview (`/overview`)**: Distinguishes uploaded/processed records from independently verified tallies, charts verification progress and discrepancy types with Recharts, maps 40 polling units across LGAs in an interactive coverage heatmap, and tracks E-TRACE Academy completion.
 - **Evidence Vault (`/evidence-vault`)**: Computes client-side SHA-256 digests via Web Crypto API before registration, detects duplicates by hash, preserves immutable version chains (originals are never overwritten), stores binary blobs in IndexedDB, and provides deep inspection with zoom/pan/rotate and live fingerprint re-verification.
-- **AI-Assisted Document Recognition (`/evidence-vault/[id]/review`, `/verification-queue`)**: Server-side Gemini Vision extraction (`/api/extract`) validated with Zod (plus clearly labelled simulated extraction fallback when no API key is configured), interactive confidence-colored bounding boxes, mandatory double-entry human confirmation, and append-only superseding corrections.
+- **AI-Assisted Document Recognition (`/evidence-vault/[id]/review`, `/verification-queue`)**: Server-side AI vision extraction (`/api/extract`) on **Azure OpenAI** (strict JSON-schema output, `gpt-4.1-mini` by default; Gemini optional) validated with Zod (plus clearly labelled simulated extraction fallback when no API key is configured), interactive confidence-colored bounding boxes, mandatory double-entry human confirmation, and append-only superseding corrections.
 - **Result History Reconstruction Engine (`/result-history`, `/result-history/[pollingUnitId]`)**: Chronological stage-by-stage timeline (Polling Unit sheet, Electronic upload, Ward collation, LGA collation, State collation, Declaration), variance comparison matrix highlighting earliest discrepancy stages, interactive evidence relationship graph, and documentary custody notes.
 - **Discrepancies & Ruleset Engine (`/discrepancies`)**: Deterministic cross-stage and arithmetic verification rules (`R-01` through `R-08`), configurable thresholds per election, and LGA/Ward status grid.
 - **Investigations (`/investigations`)**: Case lifecycle (`Open`, `In review`, `Awaiting evidence`, `Explained`, `Unexplained`, `Closed`), analyst assignment, neutral-language notes, vault attachments, unresolved questions checklist, activity log, and Independent Auditor sign-off.
@@ -46,7 +46,7 @@ See `.env.example`.
 
 - `DATABASE_URL` (required in production) and `SESSION_SECRET` (required, 32+ chars). The app refuses to start in production without them.
 - `ETRACE_DEMO_DATA`: seeds the demo Kano election on first start (default on in dev, off in production, so a real deployment starts blank).
-- `GEMINI_API_KEY` / `GEMINI_MODEL`: optional AI extraction; without a key it falls back to labelled simulated extraction.
+- `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` (or `AZURE_OPENAI_USE_MANAGED_IDENTITY=true`), `AZURE_OPENAI_DEPLOYMENT`: AI figure extraction on Azure OpenAI. `GEMINI_API_KEY` / `GEMINI_MODEL` remain as an optional alternate (`EXTRACTION_PROVIDER=gemini`). With no provider configured, extraction falls back to labelled simulated extraction.
 
 ### Production notes
 
@@ -59,7 +59,7 @@ See `.env.example`.
 
 ```text
 app/
-  api/extract-figures/route.ts   # Server-side Gemini Vision extraction + Zod validation
+  api/extract/route.ts           # Server-side AI vision extraction (Azure OpenAI / Gemini) + Zod validation
   academy/                       # Academy Hub, lesson player, glossary
   audit-log/                     # Hash-chained audit log viewer & CSV export
   discrepancies/                 # Deterministic ruleset alerts & LGA/Ward grid

@@ -136,7 +136,13 @@ history even if the app were compromised. Verified with the full smoke suite.
 
 ## Microsoft Azure (hackathon deployment)
 
-Follow **[docs/AZURE_DEPLOYMENT.md](docs/AZURE_DEPLOYMENT.md)**: `scripts/azure/provision.sh` creates App Service + Azure Database for PostgreSQL in your resource group, `scripts/azure/deploy.sh` ships the app, and `npm run db:copy` moves existing data (for example from Supabase) with a verified, resumable copy.
+One line in Azure Cloud Shell hosts everything (see **[docs/AZURE_DEPLOYMENT.md](docs/AZURE_DEPLOYMENT.md)**):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iyiola06/e-trace/claude/sweet-galileo-k98dz2/scripts/azure/cloudshell.sh | ADMIN_EMAIL="you@example.com" bash
+```
+
+Step by step: `scripts/azure/provision.sh` creates App Service + Azure Database for PostgreSQL in your resource group, `scripts/azure/deploy.sh` ships the app, and `npm run db:copy` moves existing data (for example from Supabase) with a verified, resumable copy.
 
 ## Supabase
 

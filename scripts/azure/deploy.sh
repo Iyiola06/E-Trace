@@ -12,11 +12,12 @@ cd "$(dirname "$0")/../.."
 bash scripts/azure/package.sh
 echo "Uploading to $APP…"
 az webapp deploy -g "$RG" -n "$APP" --src-path etrace-azure.zip --type zip --clean true --restart true -o none
-echo "Waiting for the app to answer…"
-for i in $(seq 1 40); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "https://$APP.azurewebsites.net/api/health" || true)
-  if [ "$code" = "200" ]; then echo "Live: https://$APP.azurewebsites.net  (health OK)"; exit 0; fi
-  sleep 6
+APP_URL="${APP_URL:-https://$APP.azurewebsites.net}"
+echo "Waiting for the app to answer (first start can take a few minutes)…"
+for i in $(seq 1 60); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/health" || true)
+  if [ "$code" = "200" ]; then echo "Live: $APP_URL  (health OK)"; exit 0; fi
+  sleep 10
 done
 echo "Deployed, but /api/health did not return 200 yet. Check logs:  az webapp log tail -g $RG -n $APP"
 exit 1

@@ -111,12 +111,19 @@ export async function createUser(input: { email: string; name: string; password:
   const passwordHash = await hashPassword(input.password);
   return withTransaction(async (client) => {
     await client.query('LOCK TABLE users IN EXCLUSIVE MODE');
-    const count = await client.query('SELECT COUNT(*)::int AS n FROM users');
-    // If ETRACE_ADMIN_EMAIL is set, only that address may become the first administrator.
-    // This closes the race where a stranger registers first on a fresh public deployment.
+    // If ETRACE_ADMIN_EMAIL is set, only that address may become the first administrator, and it still
+    // can after strangers have registered (bots find fresh public URLs fast), as long as no Super
+    // Administrator exists yet. Without it, the very first account becomes the administrator.
     const bootstrap = process.env.ETRACE_ADMIN_EMAIL?.trim().toLowerCase();
-    const mayBeFirstAdmin = !bootstrap || bootstrap === email;
-    const role: Role = count.rows[0].n === 0 && mayBeFirstAdmin ? 'Super Administrator' : 'Public User';
+    let firstAdmin: boolean;
+    if (bootstrap) {
+      firstAdmin =
+        bootstrap === email &&
+        (await client.query("SELECT 1 FROM users WHERE role = 'Super Administrator' LIMIT 1")).rowCount === 0;
+    } else {
+      firstAdmin = (await client.query('SELECT COUNT(*)::int AS n FROM users')).rows[0].n === 0;
+    }
+    const role: Role = firstAdmin ? 'Super Administrator' : 'Public User';
     const id = randomUUID();
     await client.query(
       'INSERT INTO users (id, email, name, role, password_hash) VALUES ($1,$2,$3,$4,$5)',

@@ -17,6 +17,27 @@ in line with the hackathon's "no high-cost resources" rule.
 
 ---
 
+## Fastest way: one line in Cloud Shell (about 20 minutes, mostly waiting)
+
+1. Open <https://portal.azure.com>, switch to the **Rise Networks** directory (profile → **Switch directory**), and open **Cloud Shell** (`>_` in the top bar) in **Bash**.
+   If asked about storage, choose **No storage account required**.
+2. Paste this, with your own email:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iyiola06/e-trace/claude/sweet-galileo-k98dz2/scripts/azure/cloudshell.sh | ADMIN_EMAIL="you@example.com" bash
+```
+
+It gets the code, then creates the database and web app, deploys E-TRACE, and turns on Azure OpenAI extraction.
+If the AI model is not offered in your region, it tries Sweden Central and East US 2 by itself. It ends by printing your app's address.
+If you can see more than one resource group, it lists them; paste the line again with `RG="<your team's group>"` added before `ADMIN_EMAIL`.
+
+- **Safe to paste again at any time.** If Cloud Shell disconnects or a step fails, run the same line: finished steps are skipped and it resumes.
+- Want the demo Kano election preloaded for judges? Add `ETRACE_DEMO_DATA=true` before `ADMIN_EMAIL`.
+- **Register your admin account right away** with the same email. Only that email can become Super Administrator, even if someone else signs up first.
+- After the branch is merged, replace `claude/sweet-galileo-k98dz2` in the URL with `main` and add `BRANCH=main` before `ADMIN_EMAIL`.
+
+The sections below are the same work, split into steps, for when you want to run or repeat one part.
+
 ## 0. Before you start
 
 1. Accept the invitation (done ✅).
@@ -76,7 +97,7 @@ bash scripts/azure/provision-openai.sh
 This creates an **Azure OpenAI** resource (`<app>-ai`) and deploys **`gpt-4.1-mini`**, a model that can read photos and is forced
 to answer in E-TRACE's exact JSON format. It then gives the web app the endpoint and key. The key is stored only as an App Setting and never printed.
 
-- If it says the model is not available in your region, re-run with `AOAI_LOCATION=swedencentral` (or `eastus2`).
+- If the model is not offered in your region, the script tries `swedencentral`, then `eastus2`, by itself (change with `AOAI_FALLBACK_REGIONS="…"`).
 - For better handwriting accuracy at higher cost: `MODEL=gpt-4.1 bash scripts/azure/provision-openai.sh`.
 - For keyless sign-in (no API key at all): `USE_MANAGED_IDENTITY=1 bash scripts/azure/provision-openai.sh`. This needs permission to
   assign roles. If your hackathon role lacks it, the script says so and safely keeps using a key.
@@ -173,8 +194,11 @@ and the **Azure Database for PostgreSQL flexible server** (Overview, Networking,
   (`https://<resource>.openai.azure.com/openai/v1/chat/completions`, no SDK). Output is forced by a strict JSON schema, auth is by API key or
   App Service managed identity, and refusals, content filtering, truncation, quota and timeouts each give a clear reason.
   Gemini remains as an optional alternate (`EXTRACTION_PROVIDER=gemini`). Covered by `lib/server/extraction/azureOpenAI.test.ts`.
-- `scripts/azure/provision-openai.sh`: creates the Azure OpenAI resource and model deployment, and connects the app.
+- `scripts/azure/provision-openai.sh`: creates the Azure OpenAI resource and model deployment (with automatic region fallback), and connects the app.
+- `scripts/azure/all.sh` + `scripts/azure/cloudshell.sh`: the one-line path above. Detects your resource group and resumes safely when re-run.
+- `lib/server/auth.ts`: with `ETRACE_ADMIN_EMAIL` set, that email becomes Super Administrator as long as none exists, even if strangers registered
+  first on the fresh public URL. Before, an early stranger sign-up could lock the owner out of admin for good.
 
-Verified locally: the packaged zip was started with `startup.sh` exactly as App Service runs it (`PORT=8080`), and
+Verified locally (and the whole one-line flow was dry-run against an Azure CLI simulator that ran the real package, a real TLS Postgres and a contract-checking Azure OpenAI mock): the packaged zip was started with `startup.sh` exactly as App Service runs it (`PORT=8080`), and
 the full API smoke suite passed. Login rate limiting returns 429 after 8 failures with Azure-style `ip:port` headers.
 The copy produced byte-identical evidence files, ledger and audit chain, and a re-run added nothing.
